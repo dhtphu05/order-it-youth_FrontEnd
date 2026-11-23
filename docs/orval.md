@@ -21,6 +21,11 @@ The generated files live in `lib/api/generated`:
 - `endpoints/**` contains per-tag hooks/functions.
 - `models/**` contains the shared schemas/types.
 
+Commit these generated files along with any API client updates. Vercel runs
+`pnpm build` from a clean checkout, so the client must be present in Git. The
+production build uses the committed client and does not fetch the OpenAPI
+document or require a running backend.
+
 Because `clean` mode is enabled, Orval will remove any stale files inside `lib/api/generated` before each run—avoid editing generated code by hand.
 
 ## 3. Using the client
