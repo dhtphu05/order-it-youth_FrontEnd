@@ -39,7 +39,7 @@ export default function CampaignShopPage() {
         <section className="xtn27-shop-hero">
           <div className="xtn27-shell xtn27-shop-hero-inner">
             <div className="xtn27-shop-heading">
-              <Link href="/2027" transitionTypes={["campaign-back"]} className="xtn27-text-link xtn27-shop-back">
+              <Link href="/" transitionTypes={["campaign-back"]} className="xtn27-text-link xtn27-shop-back">
                 <ArrowLeft aria-hidden="true" size={17} /> Về chiến dịch
               </Link>
               <p className="xtn27-eyebrow">{campaign2027.edition}</p>
@@ -48,7 +48,7 @@ export default function CampaignShopPage() {
               <div className="xtn27-shop-actions">
                 {hasProducts && <a className="xtn27-pill" href="#san-pham-2027">Xem sản phẩm <ArrowDown aria-hidden="true" size={17} /></a>}
                 <Link
-                  href="/2027#ung-ho"
+                  href="/#ung-ho"
                   transitionTypes={["campaign-back"]}
                   className={hasProducts ? "xtn27-text-link" : "xtn27-pill"}
                 >

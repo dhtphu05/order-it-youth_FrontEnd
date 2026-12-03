@@ -6,7 +6,7 @@ const place = "Nam Trà My, Đà Nẵng"
 test("the confirmed schedule is consistent across the campaign", async ({ page }) => {
   await page.emulateMedia({ reducedMotion: "reduce" })
   await page.route("https://www.youtube.com/embed/QPV-jBv8Uio", (route) => route.fulfill({ status: 204 }))
-  await page.goto("/2027")
+  await page.goto("/")
 
   const scheduleLink = page.locator('.xtn27-hero a[href="#lo-trinh"]')
   const intro = page.locator("#chien-dich")

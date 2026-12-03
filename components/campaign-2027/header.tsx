@@ -14,7 +14,7 @@ type Section = (typeof campaign2027.links)[number]["id"]
 
 export default function Campaign2027Header() {
   const pathname = usePathname()
-  const isLanding = pathname === "/2027"
+  const isLanding = pathname === "/"
   const [active, setActive] = useState<Section | null>(null)
   const menu = useRef<HTMLDetailsElement>(null)
 
@@ -55,7 +55,7 @@ export default function Campaign2027Header() {
     if (event) menu.current.querySelector("summary")?.focus()
   }
 
-  const landingPath = isLanding ? "" : "/2027"
+  const landingPath = isLanding ? "" : "/"
   const backTransition = isLanding ? undefined : ["campaign-back"]
   const sectionLink = ({ id, label }: (typeof campaign2027.links)[number], close = false) => (
     <Link key={id} href={`${landingPath}#${id}`} transitionTypes={backTransition} aria-current={isLanding && active === id ? "location" : undefined} onClick={close ? () => closeMenu() : undefined}>

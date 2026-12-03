@@ -4,7 +4,7 @@ import DonationLedger from "@/components/legacy-2026/donation-ledger"
 import Activities from "@/components/activities"
 import Gallery from "@/components/gallery"
 import Footer from "@/components/legacy-2026/footer"
-import "./legacy-home.css"
+import "../legacy-home.css"
 
 export default function Home() {
   return (

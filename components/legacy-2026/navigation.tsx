@@ -17,7 +17,7 @@ export default function LegacyNavigation() {
   return (
     <header className={`pointer-events-none fixed z-40 flex w-full justify-center px-3 transition-all duration-300 sm:px-6 lg:px-8 ${isScrolled ? "top-3" : "top-5"}`}>
       <div className="pointer-events-auto flex flex-col items-center justify-center gap-1 rounded-[36px] border border-white/40 bg-white/35 px-2 py-2 shadow-xl backdrop-blur-2xl saturate-150 sm:h-16 sm:flex-row sm:gap-3 sm:px-6 sm:py-0">
-        <Link href="/" className="flex items-center">
+        <Link href="/2026" className="flex items-center">
           <Image
             src="/logo.svg"
             alt="Xuân Tình Nguyện 2026 — Trang chủ"

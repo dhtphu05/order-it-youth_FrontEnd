@@ -35,7 +35,7 @@ test("presents anonymous confirmed donations, totals, and subsequent pages", asy
       },
     })
   })
-  await page.goto("/2027#sao-ke")
+  await page.goto("/#sao-ke")
   const section = page.getByRole("region", { name: "Sao kê ủng hộ" })
   const table = section.getByRole("table")
   await expect(table.getByRole("cell", { name: "Ẩn danh" })).toHaveCount(10)
@@ -66,7 +66,7 @@ test("distinguishes an unavailable statement from an empty statement and retries
         },
       })
   })
-  await page.goto("/2027#sao-ke")
+  await page.goto("/#sao-ke")
   const section = page.getByRole("region", { name: "Sao kê ủng hộ" })
   await expect(section.getByRole("alert")).toContainText("Chưa thể tải sao kê")
   await expect(section.getByRole("table")).toHaveCount(0)

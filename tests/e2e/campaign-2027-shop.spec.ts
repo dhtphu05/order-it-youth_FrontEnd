@@ -18,8 +18,8 @@ test("the 2027 store separates its catalog from last year's photos", async ({ pa
     if (campaign2027ShopCatalog.length === 0) await expect(catalog).toContainText("Danh mục đang được chuẩn bị")
     await expect(page.getByRole("region", { name: "Gian hàng mùa trước" })).toContainText("Ảnh gian hàng 2026")
   }
-  await expect(page.getByRole("link", { name: "Ủng hộ qua VietQR", exact: true })).toHaveAttribute("href", "/2027#ung-ho")
-  await expect(page.getByRole("main").getByRole("link", { name: "Về chiến dịch", exact: true })).toHaveAttribute("href", "/2027")
+  await expect(page.getByRole("link", { name: "Ủng hộ qua VietQR", exact: true })).toHaveAttribute("href", "/#ung-ho")
+  await expect(page.getByRole("main").getByRole("link", { name: "Về chiến dịch", exact: true })).toHaveAttribute("href", "/")
   await expect(page.getByRole("main").locator('a[href^="/checkout"], a[href^="/order-checkout"]')).toHaveCount(0)
 
   for (const width of [320, 390, 768, 1440]) {

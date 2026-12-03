@@ -27,7 +27,7 @@ const editionTitle = `Chiến dịch ${campaign2027.edition}`
 export const metadata: Metadata = {
   title,
   description,
-  alternates: { canonical: "/2027" },
+  alternates: { canonical: "/" },
   openGraph: {
     title,
     description,

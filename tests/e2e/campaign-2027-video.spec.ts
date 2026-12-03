@@ -9,7 +9,7 @@ test("the 2026 recap embeds the supplied video after the gallery", async ({ page
     contentType: "text/html",
     body: "<title>YouTube recap fixture</title><p>YouTube recap fixture</p>",
   }))
-  await page.goto("/2027#video-recap-2026")
+  await page.goto("/#video-recap-2026")
 
   const title = "Video recap Xuân Tình Nguyện 2026"
   const section = page.getByRole("region", { name: title })

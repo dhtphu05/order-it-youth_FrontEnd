@@ -37,7 +37,7 @@ function visiblePhoto(row: Locator, selector = ".xtn27-photo-story-link") {
 
 test("adjacent gallery rows wrap and keep moving in opposite directions", async ({ page }) => {
   await page.emulateMedia({ reducedMotion: "no-preference" })
-  await page.goto("/2027#khoanh-khac")
+  await page.goto("/#khoanh-khac")
   const gallery = page.locator("#khoanh-khac")
   const rows = gallery.locator(rowSelector)
   await expect(rows).toHaveCount(3)
@@ -94,7 +94,7 @@ test("adjacent gallery rows wrap and keep moving in opposite directions", async 
 test("hovering a photo pauses only its row and leaving resumes it", async ({ page }, testInfo) => {
   test.skip(testInfo.project.name === "mobile-chrome", "This case exercises a hover-capable pointer.")
   await page.emulateMedia({ reducedMotion: "no-preference" })
-  await page.goto("/2027#khoanh-khac")
+  await page.goto("/#khoanh-khac")
   const rows = page.locator(`#khoanh-khac ${rowSelector}`)
   await expect(rows).toHaveCount(3)
   await page.mouse.move(0, 0)
@@ -138,7 +138,7 @@ test("hovering a photo pauses only its row and leaving resumes it", async ({ pag
 
 test("reduced motion keeps all gallery photos keyboard-accessible in native rows", async ({ page }) => {
   await page.emulateMedia({ reducedMotion: "reduce" })
-  await page.goto("/2027#khoanh-khac")
+  await page.goto("/#khoanh-khac")
   const gallery = page.locator("#khoanh-khac")
   const rows = gallery.locator(rowSelector)
   await expect(rows).toHaveCount(3)

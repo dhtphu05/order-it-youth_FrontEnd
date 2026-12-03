@@ -1,5 +1,8 @@
 /** @type {import('next').NextConfig} */
 const nextConfig = {
+  async redirects() {
+    return [{ source: '/2027', destination: '/', permanent: true }]
+  },
   images: {
     formats: ['image/avif', 'image/webp'],
     qualities: [65, 75, 85],

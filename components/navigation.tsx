@@ -27,13 +27,13 @@ export default function Navigation() {
   const isShowcase = usePathname() === "/showcase-2026";
   const SectionLink = isShowcase ? "a" : Link;
   const sectionHref = (id: string) =>
-    isShowcase ? `#${id}` : id === "journey" ? "/showcase-2026#journey" : `/#${id}`;
+    isShowcase ? `#${id}` : id === "journey" ? "/showcase-2026#journey" : `/2026#${id}`;
   return (
     <header
       className={`recap-navigation ${isShowcase ? "recap-navigation--showcase" : "recap-navigation--transaction"}`}
     >
       <Link
-        href={isShowcase ? "/showcase-2026" : "/"}
+        href={isShowcase ? "/showcase-2026" : "/2026"}
         className="recap-brand"
         aria-label="Xuân Tình Nguyện 2026 — Trang chủ"
       >

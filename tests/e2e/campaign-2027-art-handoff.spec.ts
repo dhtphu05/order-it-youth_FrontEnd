@@ -36,7 +36,7 @@ test.beforeEach(async ({ page }) => {
 })
 
 test("the same ribbon crosses between sections and returns when scrolling up", async ({ page }) => {
-  await page.goto("/2027")
+  await page.goto("/")
   const stage = page.locator(stageSelector)
   const ribbon = stage.locator(ribbonSelector)
   await expect(stage).toHaveAttribute("aria-hidden", "true")
@@ -62,7 +62,7 @@ test("the same ribbon crosses between sections and returns when scrolling up", a
 })
 
 test("the ribbon traverses one seam and only drifts while nearby", async ({ page }) => {
-  await page.goto("/2027")
+  await page.goto("/")
   const stage = page.locator(stageSelector)
   const ribbon = stage.locator(ribbonSelector)
   const idleArt = ribbon.locator(".xtn27-art-image")
@@ -84,7 +84,7 @@ test("the ribbon traverses one seam and only drifts while nearby", async ({ page
 })
 
 test("reducing motion stops the artwork and keeps section links available", async ({ page }) => {
-  await page.goto("/2027")
+  await page.goto("/")
   const stage = page.locator(stageSelector)
   await expect(stage).toHaveCount(1)
   await showSeam(page, "khoanh-khac")
@@ -92,12 +92,12 @@ test("reducing motion stops the artwork and keeps section links available", asyn
 
   await page.emulateMedia({ reducedMotion: "reduce" })
   await expect(stage).toBeHidden()
-  await page.goto("/2027#khoanh-khac")
+  await page.goto("/#khoanh-khac")
   await expect(page.getByRole("heading", { name: "Khoảnh khắc từ A Lưới" })).toBeInViewport()
 })
 
 test("the artwork scales down in smaller gaps around controls", async ({ page }) => {
-  await page.goto("/2027")
+  await page.goto("/")
   const ribbon = page.locator(stageSelector).locator(ribbonSelector)
   await showSeam(page, "sao-ke")
   await expect.poll(() => artworkIsPainted(ribbon)).toBe(true)

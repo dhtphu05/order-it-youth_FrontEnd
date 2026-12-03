@@ -14,24 +14,31 @@ test.beforeEach(async ({ page }) => {
   })
 })
 
-test("the new season links from both 2026 pages and preserves their destinations", async ({ page }) => {
-  for (const home of ["/", "/showcase-2026"]) {
+test("both 2026 pages link to the current campaign homepage", async ({ page }) => {
+  for (const home of ["/2026", "/showcase-2026"]) {
     await page.goto(home)
     await page.getByRole("navigation", { name: "Phiên bản chiến dịch" })
       .getByRole("link", { name: "Chiến dịch 2027", exact: true }).click()
-    await expect(page).toHaveURL(/\/2027$/)
+    await expect(page).toHaveURL("/")
     const tabs = page.getByRole("navigation", { name: "Phiên bản chiến dịch" })
     await expect(tabs.getByRole("link", { name: "Chiến dịch 2027" }))
       .toHaveAttribute("aria-current", "page")
     await expect(page.getByRole("heading", { name: "Dệt Nắng Miền Quế", level: 1 })).toBeVisible()
-    await expect(tabs.getByRole("link", { name: "Chiến dịch 2026", exact: true })).toHaveAttribute("href", "/")
+    await expect(tabs.getByRole("link", { name: "Chiến dịch 2026", exact: true })).toHaveAttribute("href", "/2026")
     await expect(tabs.getByRole("link", { name: "Bản tổng kết", exact: true })).toHaveAttribute("href", "/showcase-2026")
   }
 })
 
+test("old 2027 links redirect to the homepage with their query and fragment", async ({ page }) => {
+  await page.emulateMedia({ reducedMotion: "reduce" })
+  await page.goto("/2027?source=archive#ung-ho")
+  await expect(page).toHaveURL("/?source=archive#ung-ho")
+  await expect(page.getByRole("heading", { name: "Ủng hộ bằng tiền" })).toBeInViewport()
+})
+
 test("the official landscape fills the hero and its text layers move independently", async ({ page }) => {
   await page.emulateMedia({ reducedMotion: "reduce" })
-  await page.goto("/2027")
+  await page.goto("/")
   const backdrop = page.locator(".xtn27-hero-landscape")
   const textLayers = page.locator(".xtn27-hero-year, .xtn27-wordmark-lead, .xtn27-wordmark-trail, .xtn27-tagline")
   await expect(page.getByAltText("Vượt đèo mang nắng ấm, cùng bản đón xuân về")).toBeVisible()
@@ -66,7 +73,7 @@ test("the official landscape fills the hero and its text layers move independent
 test("campaign sections remain accessible on narrow screens with reduced motion", async ({ page }) => {
   await page.emulateMedia({ reducedMotion: "reduce" })
   await page.route("https://www.youtube.com/embed/QPV-jBv8Uio", (route) => route.fulfill({ status: 204 }))
-  await page.goto("/2027#chien-dich")
+  await page.goto("/#chien-dich")
   await expect(page.locator("#chien-dich h2")).toBeInViewport()
   await expect(page.locator("#nhin-lai-2026")).toContainText("Nhìn lại 2026 · A Lưới")
   for (const width of [320, 390, 768, 1440]) {
@@ -74,7 +81,7 @@ test("campaign sections remain accessible on narrow screens with reduced motion"
     await expect.poll(() => page.evaluate(() => document.documentElement.scrollWidth - innerWidth)).toBeLessThanOrEqual(1)
   }
   await page.locator(".xtn27-header").getByRole("link", { name: "Ủng hộ 2027" }).click()
-  await expect(page).toHaveURL(/\/2027#ung-ho$/)
+  await expect(page).toHaveURL("/#ung-ho")
   await expect(page.locator("#ung-ho h2")).toBeInViewport()
   const { violations } = await new AxeBuilder({ page }).withTags(["wcag2a", "wcag2aa", "wcag21aa"]).analyze()
   expect(violations).toEqual([])
@@ -83,7 +90,7 @@ test("campaign sections remain accessible on narrow screens with reduced motion"
 test("the 2027 chapters, organizer credits and campaign timeline are easy to reach", async ({ page }) => {
   await page.setViewportSize({ width: 1440, height: 900 })
   await page.emulateMedia({ reducedMotion: "reduce" })
-  await page.goto("/2027")
+  await page.goto("/")
   const navigation = page.getByRole("navigation", { name: "Nội dung chiến dịch", exact: true })
   await navigation.getByRole("link", { name: "Hoạt động", exact: true }).click()
   await expect(page).toHaveURL(/#hoat-dong$/)
@@ -110,7 +117,7 @@ test("the 2027 chapters, organizer credits and campaign timeline are easy to rea
 
 test("the 2027 gallery opens from the keyboard and returns focus", async ({ page }) => {
   await page.emulateMedia({ reducedMotion: "reduce" })
-  await page.goto("/2027#khoanh-khac")
+  await page.goto("/#khoanh-khac")
   const photos = page.locator("#khoanh-khac").getByRole("link", { name: /^Xem ảnh:/ })
   await expect(photos).toHaveCount(12)
   const firstPhoto = photos.first()
@@ -121,7 +128,7 @@ test("the 2027 gallery opens from the keyboard and returns focus", async ({ page
 })
 
 test("the campaign and store share navigation and keep the VietQR anchor", async ({ page }) => {
-  await page.goto("/2027")
+  await page.goto("/")
   const header = page.locator(".xtn27-header")
   await header.evaluate((element) => element.setAttribute("data-motion-test", "persistent"))
   await page.getByRole("link", { name: "Vào gian hàng" }).click()
@@ -129,14 +136,14 @@ test("the campaign and store share navigation and keep the VietQR anchor", async
   await expect(page.getByRole("heading", { name: "Gian hàng gây quỹ", level: 1 })).toBeVisible()
   await expect(header).toHaveAttribute("data-motion-test", "persistent")
   await page.getByRole("link", { name: "Ủng hộ qua VietQR" }).click()
-  await expect(page).toHaveURL(/\/2027#ung-ho$/)
+  await expect(page).toHaveURL("/#ung-ho")
   await expect(page.getByRole("heading", { name: "Ủng hộ bằng tiền" })).toBeInViewport()
   await expect(header).toHaveAttribute("data-motion-test", "persistent")
 })
 
 test("the fixed donation shortcut stays visible while reading the landing page", async ({ page }) => {
   await page.emulateMedia({ reducedMotion: "reduce" })
-  await page.goto("/2027")
+  await page.goto("/")
   const shortcut = page.getByRole("link", { name: "Ủng hộ chiến dịch", exact: true })
   await expect(shortcut).toHaveCSS("position", "fixed")
   for (const width of [390, 1440]) {
@@ -150,7 +157,7 @@ test("the fixed donation shortcut stays visible while reading the landing page",
   }
 
   await shortcut.press("Enter")
-  await expect(page).toHaveURL(/\/2027#ung-ho$/)
+  await expect(page).toHaveURL("/#ung-ho")
   await expect(page.getByRole("heading", { name: "Ủng hộ bằng tiền" })).toBeInViewport()
 })
 
@@ -158,7 +165,7 @@ test.describe("before hydration", () => {
   test.use({ javaScriptEnabled: false })
 
   test("the landing still has a complete story and reachable links", async ({ page }) => {
-    await page.goto("/2027")
+    await page.goto("/")
     await expect(page.getByRole("heading", { level: 1 })).toBeVisible()
     await expect(page.locator("#hoat-dong h2")).toBeVisible()
     await expect(page.locator("#ban-to-chuc h2")).toBeVisible()

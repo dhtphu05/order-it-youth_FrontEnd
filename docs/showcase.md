@@ -2,7 +2,7 @@
 
 The showcase is the visual recap of **Gùi Xuân Gieo Bản Nhỏ**, held at A Lưới on **31 January–1 February 2026**. The frontend refresh does not change the campaign year or attach later donations to that edition.
 
-The original campaign homepage remains at `/` with its existing anchors and certificate lookup. The redesign lives at `/showcase-2026`. Use the **Chiến dịch 2026** and **Bản tổng kết** links in the header to switch versions.
+The original campaign homepage lives at `/2026` with its existing anchors and certificate lookup. The redesign lives at `/showcase-2026`. Use the **Chiến dịch 2026** and **Bản tổng kết** links in the header to switch versions.
 
 ## Content and images
 

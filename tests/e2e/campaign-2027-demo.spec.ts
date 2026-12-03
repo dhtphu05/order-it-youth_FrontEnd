@@ -8,7 +8,7 @@ test("the demo previews VietQR and statement data without contacting the campaig
     campaignRequests.push(route.request().url())
     return route.abort()
   })
-  await page.goto("/2027")
+  await page.goto("/")
   await page.getByRole("link", { name: "Ủng hộ chiến dịch", exact: true }).click()
   await expect(page).toHaveURL(/#ung-ho$/)
 
@@ -37,7 +37,7 @@ test("the demo previews VietQR and statement data without contacting the campaig
 
 test("the statement uses the full content width and keeps all three columns readable", async ({ page }) => {
   await page.emulateMedia({ reducedMotion: "reduce" })
-  await page.goto("/2027#sao-ke")
+  await page.goto("/#sao-ke")
   const ledger = page.getByRole("region", { name: "Sao kê mẫu" })
   const table = ledger.getByRole("table")
   await expect(table.getByRole("columnheader")).toHaveCount(3)

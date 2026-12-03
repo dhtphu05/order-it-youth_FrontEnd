@@ -51,7 +51,7 @@ test.beforeEach(async ({ page }) => {
 
 test("Canva artwork and archival photos move reversibly inside all three program chapters", async ({ page }) => {
   test.setTimeout(45_000)
-  await page.goto("/2027#hoat-dong")
+  await page.goto("/#hoat-dong")
   await page.evaluate(() => document.fonts.ready)
   const chapters = page.locator(chapterSelector)
   await expect(chapters).toHaveCount(3)
@@ -83,7 +83,7 @@ test("Canva artwork and archival photos move reversibly inside all three program
 })
 
 test("changing to reduced motion clears chapter transforms and preserves the Sẻ chia link", async ({ page }) => {
-  await page.goto("/2027#se-chia")
+  await page.goto("/#se-chia")
   const chapter = page.locator(`${chapterSelector}#se-chia`)
   const photo = chapter.locator(`${frameSelector} img`)
   const art = chapter.locator(artSelector).first()

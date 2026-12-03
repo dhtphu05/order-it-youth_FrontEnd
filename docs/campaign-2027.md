@@ -1,6 +1,6 @@
 # Dệt Nắng Miền Quế
 
-The public landing is at `/2027`. The old homepage at `/` and the 2026 recap at `/showcase-2026` keep their original links. Photography and results on the 2027 page are explicitly dated 2026. Publish 2027 dates, locations and results only once the organizer confirms them.
+The public landing is at `/`. Previous links to `/2027` redirect to the homepage. The original 2026 site is at `/2026` and the recap is at `/showcase-2026`. Photography and results on the 2027 page are explicitly dated 2026. Publish 2027 dates, locations and results only once the organizer confirms them.
 
 Edit the three 2027 activity chapters in `components/campaign-2027/program.ts`. The proposed timeline is in `components/campaign-2027/participation.tsx`. The chapter captions identify archive photography from 2026.
 
@@ -28,7 +28,7 @@ Back-end settings belong in the deployment environment:
 
 Users can copy the private receipt code to check confirmation later. Admins reconcile against the bank statement using the exact transfer amount, transfer code and unique transaction reference. The 2027 flow collects student identification for reconciliation when selected. 2027 credit rules and certificates require separate approval.
 
-The public ledger at `/2027#sao-ke` reads `GET /api/campaigns/2027/donations/ledger` from the same campaign API. It lists confirmed contributions by Vietnam-local confirmation date and amount, with anonymous donors and aggregate totals. It does not expose payment or receipt references.
+The public ledger at `/#sao-ke` reads `GET /api/campaigns/2027/donations/ledger` from the same campaign API. It lists confirmed contributions by Vietnam-local confirmation date and amount, with anonymous donors and aggregate totals. It does not expose payment or receipt references.
 
 ## Fundraising shop
 

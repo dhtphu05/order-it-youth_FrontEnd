@@ -12,7 +12,7 @@ test.beforeEach(async ({ page }) => {
 })
 
 test("sections reveal on scroll and reset when the reader goes back up", async ({ page }) => {
-  await page.goto("/2027")
+  await page.goto("/")
   const heading = page.locator(archiveHeading)
   await expect(heading).not.toBeInViewport()
   await expect.poll(() => inlineOpacity(heading)).toBeLessThan(1)
@@ -32,7 +32,7 @@ test("sections reveal on scroll and reset when the reader goes back up", async (
 })
 
 test("reduced motion clears the scroll animation and leaves section links usable", async ({ page }) => {
-  await page.goto("/2027")
+  await page.goto("/")
   const heading = page.locator(archiveHeading)
   await expect.poll(() => inlineOpacity(heading)).toBeLessThan(1)
 
@@ -49,7 +49,7 @@ test("reduced motion clears the scroll animation and leaves section links usable
 
 test("enabling motion midpage keeps preceding sections animated on the next pass", async ({ page }) => {
   await page.emulateMedia({ reducedMotion: "reduce" })
-  await page.goto("/2027#khoanh-khac")
+  await page.goto("/#khoanh-khac")
   const heading = page.locator(archiveHeading)
   await expect(page.getByRole("heading", { name: "Khoảnh khắc từ A Lưới" })).toBeInViewport()
   await page.emulateMedia({ reducedMotion: "no-preference" })
@@ -62,7 +62,7 @@ test("enabling motion midpage keeps preceding sections animated on the next pass
 })
 
 test("a direct gallery link keeps the heading readable and the lightbox keyboard accessible", async ({ page }) => {
-  await page.goto("/2027#khoanh-khac")
+  await page.goto("/#khoanh-khac")
   const gallery = page.getByRole("region", { name: "Khoảnh khắc từ A Lưới" })
   await expect(gallery.getByRole("heading")).toBeInViewport()
   await expect.poll(() => inlineOpacity(page.locator("#sao-ke .xtn27-ledger-panel"))).toBeLessThan(1)

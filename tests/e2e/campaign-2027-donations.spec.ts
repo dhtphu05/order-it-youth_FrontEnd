@@ -67,7 +67,7 @@ test("student donation retries with the same key and a private code can check co
       json: { amount: receipt.amount, transferCode: receipt.transferCode, status: "CONFIRMED" },
     })
   })
-  await page.goto("/2027#ung-ho")
+  await page.goto("/#ung-ho")
   const section = page.locator("#ung-ho")
   await section.getByLabel("Số tiền ủng hộ").fill("50000")
   await section.getByLabel("Họ và tên", { exact: true }).fill("Sinh Viên Mẫu")
@@ -106,7 +106,7 @@ test("validates a student donation without sending an invalid request", async ({
     attemptedCreates.push(route.request().method())
     await route.fulfill({ status: 400, json: {} })
   })
-  await page.goto("/2027#ung-ho")
+  await page.goto("/#ung-ho")
   const section = page.locator("#ung-ho")
   const amount = section.getByLabel("Số tiền ủng hộ")
   await amount.fill("4999")
@@ -123,7 +123,7 @@ test("guest donation excludes student data and a QR load error leaves transfer d
     expect(route.request().postDataJSON()).toEqual({ donorType: "guest", amount: 50_000 })
     await route.fulfill({ status: 201, json: receipt })
   })
-  await page.goto("/2027#ung-ho")
+  await page.goto("/#ung-ho")
   const section = page.locator("#ung-ho")
   await section.getByLabel("Mã số sinh viên").fill("DO-NOT-SEND")
   await section.getByLabel("Lớp", { exact: true }).fill("27T1")
@@ -138,7 +138,7 @@ test("guest donation excludes student data and a QR load error leaves transfer d
 
 test("closed VietQR does not show a deposit form or a fallback account", async ({ page }) => {
   await page.route(`**${endpoint}/config`, route => route.fulfill({ json: { enabled: false, minAmount: 5_000 } }))
-  await page.goto("/2027#ung-ho")
+  await page.goto("/#ung-ho")
   const section = page.locator("#ung-ho")
   await expect(section.getByRole("heading", { name: "Kênh ủng hộ 2027 chưa mở" })).toBeVisible()
   await expect(section.getByRole("form", { name: "Tạo khoản ủng hộ 2027" })).toHaveCount(0)

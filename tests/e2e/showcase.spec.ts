@@ -42,8 +42,8 @@ test.beforeEach(async ({ page }) => {
   await mockCampaignAPI(page)
 })
 
-test("the original campaign keeps its URL and the campaign tabs switch versions", async ({ page }) => {
-  await page.goto("/#donation-ledger")
+test("the original campaign is available at its 2026 URL with the donation ledger", async ({ page }) => {
+  await page.goto("/2026#donation-ledger")
   await expect(page).toHaveTitle("Xuân Tình Nguyện 2026")
   await expect(page.getByAltText("Hero Background")).toHaveAttribute("src", /bg3\.png/)
   await expect(page.locator("#activities")).toBeAttached()
@@ -61,7 +61,7 @@ test("the original campaign keeps its URL and the campaign tabs switch versions"
   await expect(tabs.getByRole("link", { name: "Bản tổng kết" })).toHaveAttribute("aria-current", "page")
   await expect(page.locator(".scene-campaign-art")).toBeVisible()
   await tabs.getByRole("link", { name: "Chiến dịch 2026" }).click()
-  await expect(page).toHaveURL(/\/$/)
+  await expect(page).toHaveURL("/2026")
   await expect(page.getByAltText("Hero Background")).toBeVisible()
 })
 
@@ -212,6 +212,8 @@ test("checkout preserves cart, referral, quantity and cash-order submission", as
   await page.goto("/?ref=XTN26-TEAM")
   await expect.poll(() => page.evaluate(() => localStorage.getItem("oiy_referral_team_code"))).toBe("XTN26-TEAM")
   await page.goto("/checkout")
+  await expect(page.getByRole("link", { name: "Tra cứu chứng nhận", exact: true }))
+    .toHaveAttribute("href", "/2026#donation-ledger")
   await expect(page.getByText("Móc khóa tình nguyện", { exact: true })).toBeVisible()
   await page.getByRole("button", { name: "+", exact: true }).click()
   await expect.poll(() => page.evaluate(() => JSON.parse(localStorage.getItem("cart") || "[]")[0]?.quantity)).toBe(3)

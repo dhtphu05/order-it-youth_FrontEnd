@@ -13,7 +13,7 @@ for (const width of [360, 1440]) {
     await page.setViewportSize({ width, height: 900 })
     await page.emulateMedia({ reducedMotion: "reduce" })
     await page.route("https://www.youtube.com/embed/QPV-jBv8Uio", (route) => route.fulfill({ status: 204 }))
-    await page.goto("/2027#ban-to-chuc")
+    await page.goto("/#ban-to-chuc")
     await expect(page.getByRole("heading", { name: "Ban tổ chức", exact: true })).toBeInViewport()
 
     for (const { selector, marks } of markGroups) {
