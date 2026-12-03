@@ -1,0 +1,28 @@
+.xtn27-video-recap {
+  padding-block: clamp(2rem, 5.5vw, 5rem) clamp(3rem, 7.5vw, 7rem);
+  background: linear-gradient(var(--xtn27-story-mist), #eff2e6 42%, var(--xtn27-story-mist));
+}
+
+.xtn27-video-recap-heading {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: end;
+  justify-content: space-between;
+  gap: .9rem 2rem;
+  padding-block-start: clamp(.9rem, 2.2vw, 1.8rem);
+  padding-block-end: clamp(1.2rem, 3vw, 2.4rem);
+  border-top: 1px solid #39544943;
+}
+
+.xtn27-video-recap-heading :is(.xtn27-eyebrow, .xtn27-text-link) { color: var(--xtn27-rust); }
+
+.xtn27-video-recap-player {
+  display: block;
+  width: 100%;
+  height: auto;
+  aspect-ratio: 16 / 9;
+  border: 0;
+  border-radius: clamp(.7rem, 1.9vw, 1.5rem);
+  background: var(--xtn27-ink);
+  box-shadow: 0 1.2rem 2.8rem -1.7rem #192e2870;
+}

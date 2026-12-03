@@ -1,0 +1,48 @@
+# Dệt Nắng Miền Quế
+
+The public landing is at `/2027`. The old homepage at `/` and the 2026 recap at `/showcase-2026` keep their original links. Photography and results on the 2027 page are explicitly dated 2026. Publish 2027 dates, locations and results only once the organizer confirms them.
+
+Edit the three 2027 activity chapters in `components/campaign-2027/program.ts`. The proposed timeline is in `components/campaign-2027/participation.tsx`. The chapter captions identify archive photography from 2026.
+
+The `#khoanh-khac` gallery uses the existing A Lưới archive and its photo captions. The campaign and shop use native React View Transitions for in-app navigation and respect reduced-motion preferences.
+
+## Artwork
+
+- The [official Canva design](https://canva.link/sl7oh3g1jvrnl5w) supplies the artwork. The hero uses the valley from page 7 as a full-width landscape. The supplied reference matches page 1, whose full poster supplies the social preview. Both preserve the marks from Canva's PNG export.
+- The orange title lines from page 1 share an aligned transparent canvas so they can move independently. The edition label and full slogan are transparent cuts from the same poster. Exports of each organizer text line are available as `organizer-name.webp` and `university-name.webp`.
+- The hero and footer follow the five-logo order on page 2. The Bách khoa Đà Nẵng and Đoàn Trường marks were cut from its full-size PNG export. The organizer section displays the IT Faculty, IT Media and campaign marks.
+- The ribbon from page 10, clouds from page 11, foliage from page 8, and stone from page 9 were cut from the exported component sheets and given transparent edges.
+- Web derivatives are in `public/media/campaign-2027/canva/`. Their paths are in `components/campaign-2027/content.ts`. Keep source marks and use the supplied official exports when replacing these assets.
+
+## Donation service
+
+The public frontend loads the 2027 API through `NEXT_PUBLIC_CAMPAIGN_2027_API_BASE_URL` when supplied. Use the backend origin, for example `https://staging-api.example.com`, and allow the exact frontend and admin origins in the backend CORS configuration. Legacy pages continue using the original public API.
+
+The separate campaign module lives in the sibling `order-it-youth-api` repository. The manual reconciliation page lives at `/admin/campaigns/2027/donations` in `Order_IT_Youth_ADMIN`. It uses the existing administrator sign-in.
+
+Back-end settings belong in the deployment environment:
+
+- `CAMPAIGN_2027_DONATIONS_ENABLED` starts disabled. Turn it on only after the organizer verifies the recipient configuration.
+- Configure `CAMPAIGN_2027_VIETQR_BANK_CODE`, `CAMPAIGN_2027_VIETQR_BANK_NAME`, `CAMPAIGN_2027_VIETQR_ACCOUNT_NO` and `CAMPAIGN_2027_VIETQR_ACCOUNT_NAME` for the approved 2027 destination.
+- Set `CAMPAIGN_2027_STATUS_SECRET` to a strong backend-only secret of at least 32 bytes. Keep the same secret while issued receipt codes are in use.
+
+Users can copy the private receipt code to check confirmation later. Admins reconcile against the bank statement using the exact transfer amount, transfer code and unique transaction reference. The 2027 flow collects student identification for reconciliation when selected. 2027 credit rules and certificates require separate approval.
+
+The public ledger at `/2027#sao-ke` reads `GET /api/campaigns/2027/donations/ledger` from the same campaign API. It lists confirmed contributions by Vietnam-local confirmation date and amount, with anonymous donors and aggregate totals. It does not expose payment or receipt references.
+
+## Fundraising shop
+
+The shop is at `/2027/gian-hang`. Publish approved 2027 products and local photos in `components/campaign-2027/shop-catalog.ts`. Add approved photos under `public/media/campaign-2027/shop/`. Set `CAMPAIGN_2027_MESSENGER_URL` to the organizer's verified Messenger URL. The storefront is a display catalog with contact through Messenger.
+
+The 2026 product photos are archive examples. Monetary donations use the separate 2027 VietQR section.
+
+## Demo preview
+
+Build with `CAMPAIGN_2027_DEMO=1 pnpm build` to preview the sample shop, donations and ledger together, then serve with `pnpm start`. The demo uses local fixtures, a sample message preview and a text-only QR. The normal build (the flag unset) uses the live campaign integration. Set the flag only on builds intended to display demo data.
+
+## Deploy and verify
+
+1. Apply the additive campaign-donations migration to a test database, then deploy the API and admin UI to staging.
+2. Run the frontend build, lint, typecheck and Playwright suite. Use synthetic data and mocked requests for public and admin browser tests.
+3. Review the frontend in Vercel Preview. Verify that preview CORS is restricted to the intended origins and that the form stays closed when the backend config is incomplete.
+4. Check desktop and mobile navigation, 2026 certificate regression, duplicate submissions, unauthorized confirmation and the manual status transition. At the API edge, verify separate rate-limit buckets for separate clients through the trusted reverse proxy. Confirm the organizer's bank details in the admin environment before opening production donations.

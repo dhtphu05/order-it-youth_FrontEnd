@@ -522,5 +522,5 @@ html:not(:has(.legacy-home)) ::selection { background: #f4d684; color: #203e31; 
 }
 @media (max-width: 380px) {
   .recap-navigation--showcase { column-gap: 6px; }
-  .campaign-tabs a { padding-inline: 10px; }
+  .campaign-tabs a { padding-inline: 8px; font-size: 11px; }
 }

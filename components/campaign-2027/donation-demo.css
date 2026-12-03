@@ -1,0 +1,44 @@
+.xtn27-donation-demo-card {
+  align-content: start;
+}
+
+.xtn27-donation-demo-heading {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: .65rem;
+}
+
+.xtn27-donation-demo-tag {
+  display: inline-flex;
+  width: fit-content;
+  align-items: center;
+  gap: .4rem;
+  font-size: .8rem;
+  font-weight: 650;
+}
+
+.xtn27-donation-intro > .xtn27-donation-demo-tag,
+.xtn27-donation-demo-heading .xtn27-donation-demo-tag {
+  padding: .3rem .55rem;
+  border: 1px solid #dbb384;
+  border-radius: .45rem;
+  color: #773d1f;
+  background: #f9ebcd;
+}
+
+.xtn27-donation-demo-qr {
+  display: grid;
+  justify-items: center;
+  gap: .2rem;
+  margin: 0;
+  color: #3f584e;
+  font-size: .8rem;
+  font-weight: 600;
+}
+
+.xtn27-donation-demo-qr img {
+  width: min(100%, 11rem);
+  aspect-ratio: 1;
+}

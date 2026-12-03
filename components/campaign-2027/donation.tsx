@@ -1,0 +1,387 @@
+"use client"
+
+import Image from "next/image"
+import { ArrowUpRight, CircleCheck, Clipboard, Heart, QrCode, RefreshCw } from "lucide-react"
+import { AnimatePresence, motion, useReducedMotion } from "motion/react"
+import { type FormEvent, useEffect, useRef, useState } from "react"
+
+import { Button } from "@/components/ui/button"
+import { Input } from "@/components/ui/input"
+import { Label } from "@/components/ui/label"
+import {
+  createDonation2027,
+  Donation2027ApiError,
+  getDonation2027Config,
+  getDonation2027Status,
+  MAX_DONATION_AMOUNT,
+  parseDonation2027Reference,
+  STUDENT_ID_PATTERN,
+  type Donation2027Config,
+  type Donation2027Payload,
+  type Donation2027Receipt,
+  type Donation2027Reference,
+  type Donation2027Status,
+} from "@/lib/api/campaign-2027-donations"
+
+import "./donation.css"
+
+const formatMoney = new Intl.NumberFormat("vi-VN", {
+  style: "currency",
+  currency: "VND",
+  maximumFractionDigits: 0,
+}).format
+
+const suggestedAmounts = [50_000, 100_000, 200_000]
+
+function errorMessage(error: unknown, operation: "create" | "status") {
+  const status = error instanceof Donation2027ApiError ? error.status : null
+  if (status === 429) return "Bạn đã gửi nhiều yêu cầu. Vui lòng đợi một lát rồi thử lại."
+  if (status === 404 && operation === "status") return "Không tìm thấy khoản ủng hộ. Hãy kiểm tra mã tra cứu riêng."
+  if (status === 409 && operation === "create") return "Thông tin không khớp với yêu cầu trước đó. Hãy kiểm tra lại thông tin và thử lại."
+  return operation === "create"
+    ? "Chưa thể tạo mã VietQR. Bạn có thể thử lại với cùng thông tin."
+    : "Chưa thể kiểm tra trạng thái. Vui lòng thử lại."
+}
+
+type FieldName = "amount" | "fullName" | "studentId" | "studentClass"
+type FieldErrors = Partial<Record<FieldName, string>>
+
+function DonationForm({ minAmount, onReceipt }: {
+  minAmount: number
+  onReceipt: (receipt: Donation2027Receipt) => void
+}) {
+  const [donorType, setDonorType] = useState<Donation2027Payload["donorType"]>("student")
+  const [amountInput, setAmountInput] = useState("")
+  const [errors, setErrors] = useState<FieldErrors>({})
+  const [requestError, setRequestError] = useState("")
+  const [busy, setBusy] = useState(false)
+  const submission = useRef(false)
+  // Keep the same key for a retry even if the first response timed out after writing the record.
+  const attemptKeys = useRef(new Map<string, string>())
+
+  async function submit(event: FormEvent<HTMLFormElement>) {
+    event.preventDefault()
+    if (submission.current) return
+
+    const form = event.currentTarget
+    const data = new FormData(form)
+    const fullName = String(data.get("fullName") ?? "").trim()
+    const studentId = String(data.get("studentId") ?? "").trim()
+    const studentClass = String(data.get("studentClass") ?? "").trim()
+    const amount = Number(amountInput.trim())
+    const nextErrors: FieldErrors = {}
+
+    if (!/^\d+$/.test(amountInput.trim()) || !Number.isSafeInteger(amount) || amount < minAmount || amount > MAX_DONATION_AMOUNT) {
+      nextErrors.amount = `Nhập số tiền nguyên từ ${formatMoney(minAmount)} đến ${formatMoney(MAX_DONATION_AMOUNT)}.`
+    }
+    if (donorType === "student") {
+      if (fullName.length < 2 || fullName.length > 120) nextErrors.fullName = "Nhập họ tên từ 2 đến 120 ký tự."
+      if (!STUDENT_ID_PATTERN.test(studentId)) nextErrors.studentId = "Nhập MSSV hợp lệ, từ 3 đến 20 ký tự."
+      if (studentClass.length < 2 || studentClass.length > 60) nextErrors.studentClass = "Nhập tên lớp từ 2 đến 60 ký tự."
+    } else if (fullName.length > 120) {
+      nextErrors.fullName = "Nhập họ tên tối đa 120 ký tự."
+    }
+
+    setErrors(nextErrors)
+    setRequestError("")
+    const invalidField = Object.keys(nextErrors)[0]
+    if (invalidField) {
+      const input = form.elements.namedItem(invalidField)
+      if (input instanceof HTMLElement) input.focus()
+      return
+    }
+
+    const payload: Donation2027Payload = donorType === "student"
+      ? { donorType, amount, fullName, studentId, studentClass }
+      : { donorType, amount, ...(fullName ? { fullName } : {}) }
+    const fingerprint = JSON.stringify(payload)
+    submission.current = true
+    setBusy(true)
+
+    try {
+      const key = attemptKeys.current.get(fingerprint) ?? crypto.randomUUID()
+      attemptKeys.current.set(fingerprint, key)
+      const receipt = await createDonation2027(payload, key)
+      onReceipt(receipt)
+    } catch (error) {
+      setRequestError(errorMessage(error, "create"))
+    } finally {
+      submission.current = false
+      setBusy(false)
+    }
+  }
+
+  return (
+    <form className="xtn27-donation-form" aria-label="Tạo khoản ủng hộ 2027" noValidate onSubmit={submit} aria-busy={busy}>
+      <fieldset className="xtn27-donation-choice" disabled={busy}>
+        <legend>Bạn ủng hộ với tư cách</legend>
+        <div>
+          <label>
+            <input type="radio" name="donorType" value="student" checked={donorType === "student"} onChange={() => { setDonorType("student"); setErrors({}) }} />
+            Sinh viên
+          </label>
+          <label>
+            <input type="radio" name="donorType" value="guest" checked={donorType === "guest"} onChange={() => { setDonorType("guest"); setErrors({}) }} />
+            Khách ủng hộ
+          </label>
+        </div>
+      </fieldset>
+
+      <div className="xtn27-donation-field">
+        <Label htmlFor="xtn27-amount">Số tiền ủng hộ</Label>
+        <div className="xtn27-donation-presets" role="group" aria-label="Mức ủng hộ gợi ý">
+          {suggestedAmounts.filter(value => value >= minAmount).map(value => (
+            <Button key={value} type="button" variant="outline" aria-pressed={Number(amountInput) === value} disabled={busy} onClick={() => { setAmountInput(String(value)); setErrors(current => ({ ...current, amount: undefined })) }}>
+              {formatMoney(value)}
+            </Button>
+          ))}
+        </div>
+        <Input id="xtn27-amount" name="amount" inputMode="numeric" placeholder="Nhập số tiền (VNĐ)" value={amountInput} onChange={event => setAmountInput(event.target.value)} maxLength={10} required disabled={busy} aria-invalid={Boolean(errors.amount)} aria-describedby={errors.amount ? "xtn27-amount-error" : "xtn27-amount-hint"} />
+        {errors.amount
+          ? <span id="xtn27-amount-error" className="xtn27-donation-error" role="alert">{errors.amount}</span>
+          : <span id="xtn27-amount-hint" className="xtn27-donation-note">Tối thiểu {formatMoney(minAmount)}</span>}
+      </div>
+
+      <DonationField name="fullName" label={donorType === "student" ? "Họ và tên" : "Họ và tên (không bắt buộc)"} error={errors.fullName} required={donorType === "student"} maxLength={120} disabled={busy} />
+      {donorType === "student" && (
+        <>
+          <div className="xtn27-donation-student">
+            <DonationField name="studentId" label="Mã số sinh viên" error={errors.studentId} required maxLength={20} disabled={busy} />
+            <DonationField name="studentClass" label="Lớp" error={errors.studentClass} required maxLength={60} disabled={busy} />
+          </div>
+          <p className="xtn27-donation-note">Ban tổ chức dùng thông tin sinh viên để đối soát khoản ủng hộ.</p>
+        </>
+      )}
+
+      {requestError && <p className="xtn27-donation-error" role="alert">{requestError}</p>}
+      <Button type="submit" disabled={busy} className="xtn27-donation-primary">
+        <QrCode aria-hidden="true" />
+        {busy ? "Đang tạo mã VietQR…" : "Tạo mã VietQR"}
+      </Button>
+    </form>
+  )
+}
+
+function DonationField({ name, label, error, required, maxLength, disabled }: {
+  name: FieldName
+  label: string
+  error?: string
+  required: boolean
+  maxLength: number
+  disabled: boolean
+}) {
+  const id = `xtn27-${name}`
+  return (
+    <div className="xtn27-donation-field">
+      <Label htmlFor={id}>{label}</Label>
+      <Input id={id} name={name} required={required} maxLength={maxLength} disabled={disabled} autoComplete={name === "fullName" ? "name" : "off"} aria-invalid={Boolean(error)} aria-describedby={error ? `${id}-error` : undefined} />
+      {error && <span id={`${id}-error`} className="xtn27-donation-error" role="alert">{error}</span>}
+    </div>
+  )
+}
+
+function PaymentStatus({ payment }: { payment: Donation2027Status }) {
+  const confirmed = payment.status === "CONFIRMED"
+  return (
+    <div className="xtn27-donation-status" data-confirmed={confirmed} role="status">
+      {confirmed && <CircleCheck size={18} aria-hidden="true" />}
+      {confirmed ? "Đã xác nhận" : "Chờ ban tổ chức xác nhận"}
+    </div>
+  )
+}
+
+function ReceiptView({ receipt, onNewDonation }: { receipt: Donation2027Receipt; onNewDonation: () => void }) {
+  const [payment, setPayment] = useState<Donation2027Status>(receipt)
+  const [busy, setBusy] = useState(false)
+  const [error, setError] = useState("")
+  const [copyMessage, setCopyMessage] = useState("")
+  const [imageFailed, setImageFailed] = useState(false)
+  const headingRef = useRef<HTMLHeadingElement>(null)
+  const confirmed = payment.status === "CONFIRMED"
+  const lookupCode = `${receipt.id}.${receipt.statusToken}`
+
+  useEffect(() => {
+    headingRef.current?.focus()
+  }, [])
+
+  async function refreshStatus() {
+    setBusy(true)
+    setError("")
+    try {
+      setPayment(await getDonation2027Status(receipt))
+    } catch (error) {
+      setError(errorMessage(error, "status"))
+    } finally {
+      setBusy(false)
+    }
+  }
+
+  async function copy(value: string, label: string) {
+    try {
+      await navigator.clipboard.writeText(value)
+      setCopyMessage(`Đã sao chép ${label}.`)
+    } catch {
+      setCopyMessage("Bạn có thể chọn và sao chép mã thủ công.")
+    }
+  }
+
+  return (
+    <div className="xtn27-donation-receipt">
+      <h3 ref={headingRef} tabIndex={-1}>{confirmed ? "Cảm ơn bạn đã góp nắng!" : "Chuyển khoản qua VietQR"}</h3>
+      <PaymentStatus payment={payment} />
+      {!confirmed && (
+        <div className="xtn27-donation-payment">
+          {!imageFailed && <Image width={235} height={235} src={receipt.qrUrl} alt="Mã VietQR ủng hộ Dệt Nắng Miền Quế" unoptimized referrerPolicy="no-referrer" onError={() => setImageFailed(true)} />}
+          {imageFailed && <p className="xtn27-donation-note" role="alert">Ảnh VietQR chưa tải được. Bạn có thể dùng thông tin chuyển khoản bên cạnh.</p>}
+          <dl>
+            <div><dt>Ngân hàng</dt><dd>{receipt.recipient.bankName}</dd></div>
+            <div><dt>Tài khoản</dt><dd>{receipt.recipient.accountNumber}</dd></div>
+            <div><dt>Chủ tài khoản</dt><dd>{receipt.recipient.accountName}</dd></div>
+          </dl>
+        </div>
+      )}
+      <dl className="xtn27-donation-transfer">
+        <div><dt>Số tiền</dt><dd>{formatMoney(payment.amount)}</dd></div>
+        <div><dt>Nội dung chuyển khoản</dt><dd>{payment.transferCode}</dd></div>
+      </dl>
+      {!confirmed && <p className="xtn27-donation-note">Kiểm tra tên người nhận và giữ nguyên số tiền, nội dung chuyển khoản để ban tổ chức đối soát.</p>}
+      <div className="xtn27-donation-actions">
+        {!confirmed && (
+          <>
+            <Button type="button" variant="outline" onClick={() => copy(payment.transferCode, "nội dung chuyển khoản")}><Clipboard aria-hidden="true" />Sao chép nội dung</Button>
+            <Button type="button" variant="outline" disabled={busy} onClick={refreshStatus}><RefreshCw aria-hidden="true" />{busy ? "Đang kiểm tra…" : "Kiểm tra trạng thái"}</Button>
+          </>
+        )}
+        {confirmed && <Button type="button" variant="outline" onClick={onNewDonation}>Tạo khoản ủng hộ mới</Button>}
+      </div>
+      {error && <p className="xtn27-donation-error" role="alert">{error}</p>}
+      <details className="xtn27-donation-lookup">
+        <summary>Lưu mã tra cứu riêng</summary>
+        <p className="xtn27-donation-note">Dùng mã này để kiểm tra trạng thái sau khi rời trang. Hãy giữ mã cho riêng bạn.</p>
+        <Label htmlFor="xtn27-receipt-code">Mã tra cứu riêng</Label>
+        <Input id="xtn27-receipt-code" value={lookupCode} readOnly onFocus={event => event.target.select()} />
+        <Button type="button" variant="outline" onClick={() => copy(lookupCode, "mã tra cứu")}><Clipboard aria-hidden="true" />Sao chép mã tra cứu</Button>
+      </details>
+      <span role="status" className="xtn27-donation-note">{copyMessage}</span>
+    </div>
+  )
+}
+
+function DonationLookup() {
+  const [code, setCode] = useState("")
+  const [reference, setReference] = useState<Donation2027Reference | null>(null)
+  const [payment, setPayment] = useState<Donation2027Status | null>(null)
+  const [busy, setBusy] = useState(false)
+  const [error, setError] = useState("")
+
+  async function lookup(event: FormEvent<HTMLFormElement>) {
+    event.preventDefault()
+    if (busy) return
+    setError("")
+    const nextReference = parseDonation2027Reference(code)
+    if (!nextReference) {
+      setPayment(null)
+      setError("Nhập đầy đủ mã tra cứu riêng bạn đã lưu.")
+      return
+    }
+    if (reference?.id !== nextReference.id || reference.statusToken !== nextReference.statusToken) setPayment(null)
+    setReference(nextReference)
+    setBusy(true)
+    try {
+      setPayment(await getDonation2027Status(nextReference))
+    } catch (error) {
+      setError(errorMessage(error, "status"))
+    } finally {
+      setBusy(false)
+    }
+  }
+
+  return (
+    <details className="xtn27-donation-lookup">
+      <summary>Tra cứu khoản ủng hộ đã tạo</summary>
+      <form aria-label="Tra cứu ủng hộ 2027" onSubmit={lookup} className="xtn27-donation-field">
+        <Label htmlFor="xtn27-status-code">Nhập mã tra cứu riêng</Label>
+        <Input id="xtn27-status-code" value={code} onChange={event => setCode(event.target.value)} maxLength={100} autoComplete="off" spellCheck={false} disabled={busy} />
+        <Button type="submit" variant="outline" disabled={busy}>{busy ? "Đang tra cứu…" : "Tra cứu trạng thái"}</Button>
+      </form>
+      {error && <p className="xtn27-donation-error" role="alert">{error}</p>}
+      {payment && (
+        <div>
+          <PaymentStatus payment={payment} />
+          <dl className="xtn27-donation-transfer">
+            <div><dt>Số tiền</dt><dd>{formatMoney(payment.amount)}</dd></div>
+            <div><dt>Nội dung chuyển khoản</dt><dd>{payment.transferCode}</dd></div>
+          </dl>
+        </div>
+      )}
+    </details>
+  )
+}
+
+type Availability =
+  | { phase: "loading" | "error" }
+  | { phase: "ready"; config: Donation2027Config }
+
+export default function Donation2027() {
+  const reducedMotion = useReducedMotion()
+  const [availability, setAvailability] = useState<Availability>({ phase: "loading" })
+  const [attempt, setAttempt] = useState(0)
+  const [receipt, setReceipt] = useState<Donation2027Receipt | null>(null)
+
+  useEffect(() => {
+    const controller = new AbortController()
+    getDonation2027Config(controller.signal).then(config => {
+      if (!controller.signal.aborted) setAvailability({ phase: "ready", config })
+    }).catch(() => {
+      if (!controller.signal.aborted) setAvailability({ phase: "error" })
+    })
+    return () => controller.abort()
+  }, [attempt])
+
+  return (
+    <section id="ung-ho" className="xtn27-donation" aria-labelledby="xtn27-donation-title" tabIndex={-1} data-xtn27-art-stop>
+      <div className="xtn27-donation-inner">
+        <div className="xtn27-donation-intro" data-xtn27-reveal>
+          <Heart size={28} strokeWidth={1.5} aria-hidden="true" />
+          <h2 id="xtn27-donation-title">Ủng hộ bằng tiền</h2>
+          <p>Khi kênh VietQR mở, bạn có thể chuyển khoản trực tiếp cho chiến dịch. Giữ mã tra cứu riêng để kiểm tra sau khi ban tổ chức đối soát.</p>
+          <a className="xtn27-text-link" href="#sao-ke">Xem sao kê 2027 <ArrowUpRight size={17} aria-hidden="true" /></a>
+        </div>
+
+        <div className="xtn27-donation-card" data-xtn27-reveal="fade">
+          <AnimatePresence initial={false} mode="wait">
+            <motion.div
+              key={receipt ? "receipt" : "entry"}
+              className="xtn27-donation-stage"
+              initial={reducedMotion ? false : { opacity: .65, y: 6 }}
+              animate={{ opacity: 1, y: 0 }}
+              exit={reducedMotion ? undefined : { opacity: .65, y: -4 }}
+              transition={{ duration: reducedMotion ? 0 : .18, ease: [.22, 1, .36, 1] }}
+            >
+              {receipt ? <ReceiptView receipt={receipt} onNewDonation={() => setReceipt(null)} /> : (
+                <>
+                  {availability.phase === "loading" && <p className="xtn27-donation-note" role="status">Đang kiểm tra kênh VietQR 2027…</p>}
+                  {availability.phase === "error" && (
+                    <div className="xtn27-donation-closed">
+                      <p role="alert">Chưa thể kết nối kênh VietQR 2027.</p>
+                      <Button type="button" variant="outline" onClick={() => { setAvailability({ phase: "loading" }); setAttempt(current => current + 1) }}>Thử lại<ArrowUpRight aria-hidden="true" /></Button>
+                    </div>
+                  )}
+                  {availability.phase === "ready" && (availability.config.enabled ? (
+                    <DonationForm minAmount={availability.config.minAmount} onReceipt={setReceipt} />
+                  ) : (
+                    <div className="xtn27-donation-closed">
+                      <h3>Kênh ủng hộ 2027 chưa mở</h3>
+                      <p className="xtn27-donation-note">Ban tổ chức sẽ mở VietQR sau khi xác minh thông tin nhận ủng hộ.</p>
+                    </div>
+                  ))}
+                  <DonationLookup />
+                </>
+              )}
+            </motion.div>
+          </AnimatePresence>
+        </div>
+      </div>
+    </section>
+  )
+}
