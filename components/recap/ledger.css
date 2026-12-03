@@ -1,0 +1,215 @@
+.recap-ledger {
+  background: #f6ded5;
+  color: #315b40;
+  padding: clamp(80px, 9vw, 130px) 20px;
+  scroll-margin-top: 88px;
+}
+.recap-ledger__inner {
+  max-width: 1280px;
+  margin: 0 auto;
+}
+.recap-ledger__heading {
+  display: grid;
+  grid-template-columns: 1.3fr 1fr;
+  align-items: end;
+  gap: 60px;
+  padding-bottom: 48px;
+}
+.recap-ledger__eyebrow {
+  margin: 0 0 24px;
+  color: #934038;
+  font-size: 11px;
+  font-weight: 600;
+  text-transform: uppercase;
+  letter-spacing: 0.16em;
+}
+.recap-ledger__heading h2 {
+  margin: 0;
+  font-size: clamp(36px, 4.4vw, 62px);
+  font-weight: 500;
+  line-height: 1.17;
+  letter-spacing: -0.035em;
+}
+.recap-ledger__heading h2 em {
+  font-family: var(--font-recap-display), Georgia, serif;
+  color: #b65349;
+  font-weight: 400;
+}
+.recap-ledger__heading > p {
+  margin: 0;
+  max-width: 440px;
+  color: #58604e;
+  font-size: 14px;
+  line-height: 1.95;
+}
+.recap-ledger__toolbar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 32px;
+  border-top: 1px dashed #b6534940;
+  padding: 30px 0;
+}
+.recap-ledger__toolbar h3 {
+  font-size: 20px;
+  letter-spacing: -0.03em;
+  font-weight: 500;
+}
+.recap-ledger__toolbar p {
+  margin-top: 8px;
+  max-width: 370px;
+  color: #58604e;
+  font-size: 12px;
+  line-height: 1.7;
+}
+.recap-ledger__search {
+  display: flex;
+  gap: 8px;
+  width: 390px;
+  max-width: 100%;
+}
+.recap-ledger .recap-ledger__input {
+  height: 46px;
+  border-color: #315b4040;
+  border-radius: 12px;
+  background: #fff9ed;
+  font-size: 13px;
+  box-shadow: none;
+}
+.recap-ledger .recap-ledger__search-button {
+  height: 46px;
+  border-radius: 12px;
+  background: #315b40;
+  color: #fff9ed;
+  padding: 0 18px;
+}
+.recap-ledger__table {
+  border: 1px solid #315b4028;
+  border-radius: 18px;
+  overflow: hidden;
+  background: #fff9ed;
+  box-shadow: 0 8px 32px #85573c08;
+}
+.recap-ledger__table th {
+  height: 54px;
+  padding-inline: 18px;
+  background: #f4d68435;
+  color: #58604e;
+  font-size: 11px;
+  font-weight: 500;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  white-space: nowrap;
+}
+.recap-ledger__table td {
+  height: 68px;
+  padding-inline: 18px;
+  font-size: 13px;
+}
+.recap-ledger__table tr {
+  border-color: #315b4018;
+}
+.recap-ledger__table tbody tr:hover {
+  background: #f4d68420;
+}
+.recap-ledger__number {
+  color: #58604e;
+  font-variant-numeric: tabular-nums;
+}
+.recap-ledger .recap-ledger__empty {
+  height: 180px;
+  text-align: center;
+  white-space: normal;
+  color: #58604e;
+  line-height: 1.7;
+  padding: 24px;
+}
+.recap-ledger .recap-ledger__download {
+  border-radius: 12px;
+  min-width: 44px;
+  min-height: 44px;
+  border: 1px solid #315b4025;
+  background: #315b4008;
+  color: #315b40;
+  font-size: 11px;
+}
+.recap-ledger .recap-ledger__download:hover {
+  background: #f4d684;
+}
+.recap-ledger__error {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 24px;
+  background: #fff9ed;
+  border-radius: 16px;
+  border: 1px solid #9e514740;
+  margin-bottom: 24px;
+  padding: 16px;
+  font-size: 13px;
+  line-height: 1.7;
+}
+.recap-ledger__pagination {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 20px;
+  padding-top: 24px;
+  color: #58604e;
+  font-size: 11px;
+}
+.recap-ledger__pagination nav {
+  display: flex;
+  align-items: center;
+  gap: 16px;
+}
+.recap-ledger__pagination button {
+  color: #315b40;
+  min-height: 44px;
+  font-size: 11px;
+  border-radius: 12px;
+}
+.recap-ledger__pagination button:hover {
+  background: #f4d68430;
+}
+.recap-ledger button:focus-visible,
+.recap-ledger a:focus-visible,
+.recap-ledger input:focus-visible {
+  outline: 2px solid #315b40;
+  outline-offset: 3px;
+}
+@media (min-width: 768px) {
+  .recap-ledger {
+    padding-inline: 48px;
+  }
+}
+@media (max-width: 767px) {
+  .recap-ledger__heading {
+    grid-template-columns: 1fr;
+    gap: 26px;
+    padding-bottom: 32px;
+  }
+  .recap-ledger__heading > p {
+    font-size: 13px;
+  }
+  .recap-ledger__toolbar {
+    flex-direction: column;
+    align-items: start;
+    gap: 24px;
+  }
+  .recap-ledger__search {
+    width: 100%;
+  }
+  .recap-ledger__pagination {
+    flex-direction: column;
+    align-items: start;
+  }
+  .recap-ledger__pagination nav {
+    width: 100%;
+    justify-content: space-between;
+  }
+  .recap-ledger__error {
+    flex-direction: column;
+    align-items: start;
+  }
+}

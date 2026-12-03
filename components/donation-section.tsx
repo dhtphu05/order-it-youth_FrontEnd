@@ -42,7 +42,7 @@ const donationFormSchema = z
     student_class: z.string().optional(),
     mssv: z.string().optional(),
     phone: z.string().optional(),
-    amount: z.coerce.number().min(5000, "Số tiền tối thiểu 5.000đ"),
+    amount: z.coerce.number<number | string>().min(5000, "Số tiền tối thiểu 5.000đ"),
   })
   .superRefine((values, ctx) => {
     if (values.donor_type !== "STUDENT") {
@@ -75,6 +75,7 @@ const donationFormSchema = z
   })
 
 type DonationFormValues = z.infer<typeof donationFormSchema>
+type DonationFormInput = z.input<typeof donationFormSchema>
 
 const formatCurrency = (value: number) =>
   new Intl.NumberFormat("vi-VN", {
@@ -92,7 +93,7 @@ const calculatePvcdPoints = (amount: number) => {
 }
 
 export default function DonationSection() {
-  const donationForm = useForm<DonationFormValues>({
+  const donationForm = useForm<DonationFormInput, unknown, DonationFormValues>({
     resolver: zodResolver(donationFormSchema),
     defaultValues: {
       donor_type: "STUDENT",
@@ -113,7 +114,7 @@ export default function DonationSection() {
   const donorType = donationForm.watch("donor_type")
   const isStudentDonor = donorType === "STUDENT"
   const watchAmount = donationForm.watch("amount") ?? 0
-  const previewPoints = isStudentDonor ? calculatePvcdPoints(watchAmount) : null
+  const previewPoints = isStudentDonor ? calculatePvcdPoints(Number(watchAmount)) : null
 
   const handleCreateDonation = donationForm.handleSubmit(async (values) => {
     setIsSubmitting(true)

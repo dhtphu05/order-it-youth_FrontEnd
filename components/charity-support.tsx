@@ -23,8 +23,7 @@ export default function CharitySupport() {
           src="/hmm.png"
           alt="Charity Background"
           fill={true}
-          objectFit="cover"
-          objectPosition="top"
+          style={{ objectFit: "cover", objectPosition: "top" }}
           priority={true}
         />
       </div>

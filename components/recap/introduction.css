@@ -1,0 +1,202 @@
+.scene-intro {
+  padding-block: 110px 130px;
+  color: #111814;
+}
+.scene-intro-layout {
+  display: grid;
+  grid-template-columns: 1fr 1.85fr;
+  gap: 11%;
+  padding-top: 65px;
+  align-items: center;
+}
+.scene-intro-portrait {
+  aspect-ratio: 4/5;
+  position: relative;
+  max-width: 350px;
+  margin-left: 35px;
+}
+.scene-intro-portrait img {
+  object-fit: cover;
+}
+.scene-photo-index {
+  position: absolute;
+  left: -35px;
+  bottom: 0;
+  writing-mode: vertical-rl;
+  transform: rotate(180deg);
+  font-size: 8px;
+}
+.scene-intro-copy > .scene-eyebrow {
+  color: #5f6b55;
+  margin-bottom: 30px;
+}
+.scene-scroll-reveal {
+  font-size: clamp(28px, 3.05vw, 48px);
+  font-weight: 500;
+  line-height: 1.5;
+  letter-spacing: -0.045em;
+  margin: 0;
+  text-wrap: pretty;
+}
+.scene-reveal-word {
+  display: inline-block;
+}
+.scene-intro-foot {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 22px 35px;
+  margin-top: 32px;
+  align-items: flex-end;
+}
+.scene-intro-foot p {
+  font-size: 13px;
+  line-height: 1.9;
+  color: #62685e;
+  max-width: 325px;
+  margin: 0;
+}
+@media (max-width: 1100px) {
+  .scene-intro-layout {
+    gap: 7%;
+  }
+}
+@media (max-width: 1023px) {
+  .scene-intro {
+    padding-block: 80px 90px;
+  }
+  .scene-intro-layout {
+    grid-template-columns: 0.85fr 1.3fr;
+  }
+  .scene-intro-portrait {
+    margin-left: 25px;
+  }
+  .scene-photo-index {
+    left: -25px;
+  }
+  .scene-scroll-reveal {
+    font-size: 30px;
+  }
+}
+@media (max-width: 767px) {
+  .scene-intro {
+    padding-block: 55px 70px;
+  }
+  .scene-intro-layout {
+    display: flex;
+    flex-direction: column-reverse;
+    gap: 35px;
+    padding-top: 38px;
+    align-items: stretch;
+  }
+  .scene-intro-copy > .scene-eyebrow {
+    font-size: 8px;
+    letter-spacing: 0.08em;
+    margin-bottom: 22px;
+  }
+  .scene-scroll-reveal {
+    font-size: clamp(27px, 6.8vw, 40px);
+    line-height: 1.5;
+  }
+  .scene-intro-foot {
+    margin-top: 25px;
+    gap: 20px;
+  }
+  .scene-intro-foot p {
+    font-size: 12px;
+    max-width: none;
+  }
+  .scene-intro-portrait {
+    width: 72%;
+    max-width: 350px;
+    margin-inline: 25px auto;
+    aspect-ratio: 4/4.5;
+  }
+  .scene-photo-index {
+    font-size: 7px;
+  }
+}
+.scene-intro {
+  background: #f6ded5;
+  color: #315b40;
+  padding-block: 75px 100px;
+  margin-top: 40px;
+  border-radius: 56px 56px 0 0;
+}
+.scene-intro-layout {
+  grid-template-columns: 1fr 1.8fr;
+  padding-top: 65px;
+}
+.scene-intro-portrait {
+  transform: rotate(-4deg);
+  border: 12px solid #fff9ed;
+  border-bottom-width: 54px;
+  border-radius: 4px;
+  box-shadow: 0 18px 38px #7f493b17;
+  aspect-ratio: 4/4.7;
+}
+.scene-intro-portrait img {
+  object-position: center;
+}
+.scene-photo-index {
+  left: 0;
+  bottom: -40px;
+  width: 100%;
+  transform: none;
+  writing-mode: horizontal-tb;
+  text-align: center;
+  color: #7f493b;
+  font-family: var(--font-recap-display), Georgia, serif;
+  font-style: italic;
+  letter-spacing: -0.01em;
+  font-weight: 500;
+  font-size: 14px;
+}
+.scene-intro-copy > .scene-eyebrow {
+  color: #8c4c43;
+  letter-spacing: 0.08em;
+}
+.scene-scroll-reveal {
+  font-family: var(--font-recap-display), Georgia, serif;
+  font-weight: 500;
+  line-height: 1.5;
+  font-size: clamp(30px, 3.1vw, 48px);
+  letter-spacing: -0.045em;
+}
+.scene-intro-foot p {
+  color: #55604d;
+}
+.scene-intro-foot .scene-text-link {
+  color: #8c4c43;
+}
+@media (max-width: 1023px) {
+  .scene-intro-layout {
+    grid-template-columns: 1fr 1.45fr;
+  }
+}
+@media (max-width: 767px) {
+  .scene-intro {
+    margin-top: 22px;
+    border-radius: 30px 30px 0 0;
+    padding-block: 45px 65px;
+  }
+  .scene-intro-layout {
+    gap: 40px;
+    padding-top: 32px;
+  }
+  .scene-intro-portrait {
+    width: 78%;
+    margin-left: 20px;
+    border-width: 9px;
+    border-bottom-width: 45px;
+  }
+  .scene-photo-index {
+    font-size: 13px;
+    bottom: -33px;
+    left: 0;
+  }
+  .scene-scroll-reveal {
+    font-size: clamp(29px, 7.5vw, 39px);
+  }
+}
+
+.scene-intro .scene-section-label { color: #406249; }

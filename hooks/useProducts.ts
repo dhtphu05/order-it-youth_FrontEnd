@@ -179,9 +179,10 @@ export function useProducts() {
       const normalizedCombos = normalizeCombos(comboData)
 
       setProducts([...normalizedProducts, ...normalizedCombos])
-    } catch (err: any) {
+    } catch (err) {
       console.error("[useProducts] Failed to load products", err)
-      setError(err?.response?.data?.message ?? "Không tải được danh sách sản phẩm.")
+      const apiError = err as { response?: { data?: { message?: string } } } | null
+      setError(apiError?.response?.data?.message ?? "Không tải được danh sách sản phẩm.")
       setProducts([])
     } finally {
       setIsLoading(false)
@@ -189,6 +190,8 @@ export function useProducts() {
   }, [normalizeProducts, normalizeCombos])
 
   useEffect(() => {
+    // Start the external catalog request on mount, including its loading state.
+    // eslint-disable-next-line react-hooks/set-state-in-effect
     fetchProducts()
   }, [fetchProducts])
 

@@ -1,6 +1,7 @@
 "use client"
 
 import type React from "react"
+import Link from "next/link"
 
 import { useEffect, useState } from "react"
 import { Button } from "@/components/ui/button"
@@ -28,6 +29,32 @@ const FULFILLMENT_TYPE_MAP = {
 const getBankDisplayName = (bank: PaymentIntentResponseDto["bank"]) => {
   const extra = bank as { name?: string; short_name?: string }
   return extra.name ?? extra.short_name ?? bank.bank_code
+}
+
+function Confetti() {
+  const [confettiPieces] = useState(() => Array.from({ length: 50 }).map((_, i) => ({
+    id: i,
+    left: Math.random() * 100,
+    delay: Math.random() * 0.2,
+    duration: 2 + Math.random() * 1,
+  })))
+
+  return (
+    <div className="fixed inset-0 pointer-events-none overflow-hidden">
+      {confettiPieces.map((piece) => (
+        <div
+          key={piece.id}
+          className={`absolute w-2 h-2 rounded-full animate-confetti bg-gradient-to-br from-[${COLOR_PRIMARY}] to-[${COLOR_ACCENT}]`}
+          style={{
+            left: `${piece.left}%`,
+            top: "-10px",
+            animationDelay: `${piece.delay}s`,
+            animationDuration: `${piece.duration}s`,
+          }}
+        />
+      ))}
+    </div>
+  )
 }
 
 export default function Checkout() {
@@ -60,6 +87,8 @@ export default function Checkout() {
 
   useEffect(() => {
     if (!paymentIntent) {
+      // Reset the QR preview when the external payment intent is cleared.
+      // eslint-disable-next-line react-hooks/set-state-in-effect
       setVietQrImage(null)
       setVietQrError(null)
       setIsGeneratingVietQr(false)
@@ -320,31 +349,6 @@ export default function Checkout() {
     setStep(4)
   }
 
-  const Confetti = () => {
-    const confettiPieces = Array.from({ length: 50 }).map((_, i) => ({
-      id: i,
-      left: Math.random() * 100,
-      delay: Math.random() * 0.2,
-      duration: 2 + Math.random() * 1,
-    }))
-
-    return (
-      <div className="fixed inset-0 pointer-events-none overflow-hidden">
-        {confettiPieces.map((piece) => (
-          <div
-            key={piece.id}
-            className={`absolute w-2 h-2 rounded-full animate-confetti bg-gradient-to-br from-[${COLOR_PRIMARY}] to-[${COLOR_ACCENT}]`} 
-            style={{
-              left: `${piece.left}%`,
-              top: "-10px",
-              animationDelay: `${piece.delay}s`,
-              animationDuration: `${piece.duration}s`,
-            }}
-          />
-        ))}
-      </div>
-    )
-  }
 
   return (
     <main 
@@ -843,15 +847,15 @@ export default function Checkout() {
                 </div>
 
                 <div className="space-x-3 flex justify-center">
-                  <a href="/#marketplace">
+                  <Link href="/#marketplace">
                     <Button 
                       className={`w-full text-white font-semibold py-3 rounded-lg transition-all duration-300 shadow-medium hover:shadow-elevated flex items-center justify-center gap-2 bg-[${COLOR_PRIMARY}] hover:bg-[${COLOR_PRIMARY}e6] transform hover:scale-105`}
                     >
                       <ShoppingCart size={20} />
                       Tiếp tục mua sắm
                     </Button>
-                  </a>      
-                  <a href="/" className="block">
+                  </Link>
+                  <Link href="/" className="block">
                     <Button
                       variant="outline"
                       className={`pt-2 text-gray-900 w-full border-2 border-border rounded-lg py-3 transition-all duration-300 flex items-center justify-center gap-2 bg-transparent hover:bg-white hover:text-gray-900 transform hover:scale-105`}
@@ -859,7 +863,7 @@ export default function Checkout() {
                       <Home size={20} />
                       Về trang chủ
                     </Button>
-                  </a>
+                  </Link>
                 </div>
               </div>
             )}

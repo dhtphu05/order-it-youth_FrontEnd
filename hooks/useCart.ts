@@ -20,6 +20,8 @@ export function useCart() {
       }
       const parsed = JSON.parse(stored)
       if (Array.isArray(parsed)) {
+        // Hydrate the cart from browser storage after the initial server render.
+        // eslint-disable-next-line react-hooks/set-state-in-effect
         setCart(parsed)
       }
     } catch (error) {

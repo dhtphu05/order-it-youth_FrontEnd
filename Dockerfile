@@ -1,24 +1,24 @@
-# Base image dùng Node 20 + Alpine
-FROM node:20-alpine AS base
+# Use the same Node and pnpm versions as CI and Vercel.
+FROM node:22-alpine AS base
 
 WORKDIR /app
 
 # Bật corepack để dùng pnpm
 ENV PNPM_HOME="/pnpm"
 ENV PATH="$PNPM_HOME:$PATH"
-RUN corepack enable
+RUN corepack enable && corepack prepare pnpm@10.28.0 --activate
 
 # ----------------------
-# Stage 1: Install deps (có devDeps để chạy orval)
+# Stage 1: Install dependencies, including build tooling.
 # ----------------------
 FROM base AS deps
 
-COPY package.json pnpm-lock.yaml* ./
+COPY package.json pnpm-lock.yaml pnpm-workspace.yaml ./
 
 RUN pnpm install --frozen-lockfile
 
 # ----------------------
-# Stage 2: Generate orval + build Next.js
+# Stage 2: Build Next.js using the committed API client and prepared media.
 # ----------------------
 FROM base AS builder
 
@@ -29,15 +29,14 @@ COPY . .
 
 # Env build-time
 COPY .env.production .env.production
-ENV ORVAL_SPEC_URL=https://api.lcdkhoacntt-dut.live/docs-json
 
-# orval + build
-RUN pnpm orval && pnpm run build
+# No backend or OpenAPI network dependency during the build.
+RUN pnpm run build
 
 # ----------------------
 # Stage 3: Runtime
 # ----------------------
-FROM node:20-alpine AS runner
+FROM node:22-alpine AS runner
 
 WORKDIR /app
 
@@ -47,7 +46,7 @@ ENV HOSTNAME=0.0.0.0
 ENV PNPM_HOME="/pnpm"
 ENV PATH="$PNPM_HOME:$PATH"
 
-RUN corepack enable
+RUN corepack enable && corepack prepare pnpm@10.28.0 --activate
 RUN apk add --no-cache curl
 
 COPY --from=builder /app/public ./public

@@ -28,7 +28,7 @@ export default function Hero() {
 
     setupCanvas()
 
-    const particles: any[] = []
+    const particles: Particle[] = []
     const particleCount = 50
 
     class Particle {
@@ -59,23 +59,22 @@ export default function Hero() {
     }
 
     for (let i = 0; i < particleCount; i++) {
-      // @ts-ignore
       particles.push(new Particle())
     }
 
+    let frameId: number
     const animate = () => {
       ctx.clearRect(0, 0, canvas.width, canvas.height)
 
       particles.forEach((particle, index) => {
         if (particle.life <= 0) {
-          // @ts-ignore
           particles[index] = new Particle()
         }
         particle.update()
         particle.draw(ctx as CanvasRenderingContext2D)
       })
 
-      requestAnimationFrame(animate)
+      frameId = requestAnimationFrame(animate)
     }
 
     animate()
@@ -85,7 +84,10 @@ export default function Hero() {
     }
 
     window.addEventListener("resize", handleResize)
-    return () => window.removeEventListener("resize", handleResize)
+    return () => {
+      cancelAnimationFrame(frameId)
+      window.removeEventListener("resize", handleResize)
+    }
   }, [])
 
   return (
@@ -98,8 +100,7 @@ export default function Hero() {
           alt="Hero Background"
           fill={true}
           priority={true}
-          objectFit="cover"
-          objectPosition="top"
+          style={{ objectFit: "cover", objectPosition: "top" }}
         />
       </div>
 
@@ -160,7 +161,7 @@ export default function Hero() {
               <div className="h-px w-32 mx-auto bg-gradient-to-r from-transparent via-white/40 to-transparent" />
 
               <p className="text-lg md:text-xl text-white/95 font-light italic leading-relaxed drop-shadow-sm">
-                "Xin chân thành cảm ơn mọi sự đóng góp và đồng hành quý báu của các bạn!"
+                &ldquo;Xin chân thành cảm ơn mọi sự đóng góp và đồng hành quý báu của các bạn!&rdquo;
               </p>
             </div>
           </div>

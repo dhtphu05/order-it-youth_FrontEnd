@@ -47,6 +47,8 @@ export function useMyOrders() {
   }, [loadFromLocalStorage, persistOrders])
 
   useEffect(() => {
+    // Load orders from browser storage after hydration and subscribe below for updates.
+    // eslint-disable-next-line react-hooks/set-state-in-effect
     reload()
     if (typeof window !== "undefined") {
       const handler = () => reload()

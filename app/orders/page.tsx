@@ -46,6 +46,8 @@ export default function Orders() {
   useEffect(() => {
     const saved = localStorage.getItem("orders")
     if (saved) {
+      // Browser storage is read after hydration so server and initial client markup match.
+      // eslint-disable-next-line react-hooks/set-state-in-effect
       setOrders(JSON.parse(saved))
     }
   }, [])

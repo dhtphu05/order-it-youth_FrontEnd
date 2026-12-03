@@ -17,17 +17,19 @@ export function useOrderDetail(orderCode: string | undefined) {
     setError(null)
     try {
       const response = await adminOrdersControllerGet(orderCode)
-      const data = response?.data
+      // This admin endpoint omits its response schema from the OpenAPI document.
+      const data = response.data as unknown as OrderResponseDto | undefined
       if (data) {
-        setOrder(data as OrderResponseDto)
+        setOrder(data)
       } else {
         setOrder(null)
         setError("Không tìm thấy đơn hàng này.")
       }
-    } catch (err: any) {
+    } catch (err) {
       console.error("[useOrderDetail] Failed to fetch order detail", err)
+      const apiError = err as { response?: { data?: { message?: string } } } | null
       const msg =
-        err?.response?.data?.message ?? "Không tải được chi tiết đơn hàng. Vui lòng thử lại."
+        apiError?.response?.data?.message ?? "Không tải được chi tiết đơn hàng. Vui lòng thử lại."
       setError(msg)
       setOrder(null)
     } finally {
@@ -36,6 +38,8 @@ export function useOrderDetail(orderCode: string | undefined) {
   }, [orderCode])
 
   useEffect(() => {
+    // Begin the external order request when its code changes, including its loading state.
+    // eslint-disable-next-line react-hooks/set-state-in-effect
     fetchOrder()
   }, [fetchOrder])
 
