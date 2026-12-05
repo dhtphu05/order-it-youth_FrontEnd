@@ -1,6 +1,7 @@
 import Image from "next/image"
 import { ArrowUpRight, Minus, Plus } from "lucide-react"
 import { campaign2027, campaign2027Artwork } from "./content"
+import { campaign2027DonationsVisible } from "./demo-config"
 
 const { dateLabel, location } = campaign2027.schedule
 
@@ -29,12 +30,14 @@ const questions = [
   },
   {
     question: "Mình có thể ủng hộ theo cách nào?",
-    answer: "Khi kênh chính thức mở, bạn có thể tạo mã VietQR ngay ở mục Ủng hộ 2027. Ban tổ chức sẽ công bố hướng dẫn nhận hiện vật nếu có đợt tiếp nhận.",
+    answer: campaign2027DonationsVisible
+      ? "Khi kênh chính thức mở, bạn có thể tạo mã VietQR ngay ở mục Ủng hộ 2027. Ban tổ chức sẽ công bố hướng dẫn nhận hiện vật nếu có đợt tiếp nhận."
+      : "Bạn có thể chọn sản phẩm ở gian hàng gây quỹ và đặt đơn qua biểu mẫu của chiến dịch.",
   },
-  {
+  ...(campaign2027DonationsVisible ? [{
     question: "Mình kiểm tra khoản ủng hộ bằng cách nào?",
     answer: "Hãy lưu mã tra cứu riêng khi tạo khoản ủng hộ. Bạn có thể dùng mã đó ở mục Ủng hộ 2027 để xem trạng thái đối soát.",
-  },
+  }] : []),
 ] as const
 
 export function CampaignRoute() {
@@ -64,8 +67,8 @@ export function CampaignRoute() {
             </li>
           ))}
         </ol>
-        <a href="#ung-ho" className="xtn27-text-link">
-          Xem cách ủng hộ <ArrowUpRight aria-hidden="true" size={18} />
+        <a href={campaign2027DonationsVisible ? "#ung-ho" : "#gian-hang"} className="xtn27-text-link">
+          {campaign2027DonationsVisible ? "Xem cách ủng hộ" : "Xem gian hàng gây quỹ"} <ArrowUpRight aria-hidden="true" size={18} />
         </a>
       </div>
     </section>

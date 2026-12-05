@@ -1,5 +1,10 @@
 import { expect, test } from "@playwright/test"
 
+test.skip(
+  process.env.CAMPAIGN_2027_SHOW_DONATIONS !== "1" || process.env.CAMPAIGN_2027_DEMO === "1",
+  "Requires the build with the donation statement enabled outside demo mode.",
+)
+
 const ledgerEndpoint = "**/api/campaigns/2027/donations/ledger?*"
 const cors = { "Access-Control-Allow-Origin": "*" }
 

@@ -1,6 +1,7 @@
 import { expect, test, type Locator } from "@playwright/test"
 
 const archiveHeading = "#nhin-lai-2026 .xtn27-archive-heading"
+const faqPanel = "#thac-mac .xtn27-questions-inner"
 
 function inlineOpacity(locator: Locator) {
   return locator.evaluate((element: HTMLElement) => Number(element.style.opacity || "1"))
@@ -53,7 +54,7 @@ test("enabling motion midpage keeps preceding sections animated on the next pass
   const heading = page.locator(archiveHeading)
   await expect(page.getByRole("heading", { name: "Khoảnh khắc từ A Lưới" })).toBeInViewport()
   await page.emulateMedia({ reducedMotion: "no-preference" })
-  await expect.poll(() => inlineOpacity(page.locator("#sao-ke .xtn27-ledger-panel"))).toBeLessThan(1)
+  await expect.poll(() => inlineOpacity(page.locator(faqPanel))).toBeLessThan(1)
 
   await page.evaluate(() => scrollTo({ top: 0, behavior: "instant" }))
   await expect.poll(() => inlineOpacity(heading)).toBeLessThan(1)
@@ -65,7 +66,7 @@ test("a direct gallery link keeps the heading readable and the lightbox keyboard
   await page.goto("/#khoanh-khac")
   const gallery = page.getByRole("region", { name: "Khoảnh khắc từ A Lưới" })
   await expect(gallery.getByRole("heading")).toBeInViewport()
-  await expect.poll(() => inlineOpacity(page.locator("#sao-ke .xtn27-ledger-panel"))).toBeLessThan(1)
+  await expect.poll(() => inlineOpacity(page.locator(faqPanel))).toBeLessThan(1)
   await expect(gallery.locator(".xtn27-photo-story-heading")).toHaveCSS("opacity", "1")
 
   const photo = gallery.getByRole("link", { name: /^Xem ảnh:/ }).first()

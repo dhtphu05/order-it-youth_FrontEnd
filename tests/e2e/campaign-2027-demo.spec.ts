@@ -1,6 +1,9 @@
 import { expect, test } from "@playwright/test"
 
-test.skip(process.env.CAMPAIGN_2027_DEMO !== "1", "Requires the 2027 demo build")
+test.skip(
+  process.env.CAMPAIGN_2027_DEMO !== "1" || process.env.CAMPAIGN_2027_SHOW_DONATIONS !== "1",
+  "Requires the 2027 demo build with cash donations enabled.",
+)
 
 test("the demo previews VietQR and statement data without contacting the campaign API", async ({ page }) => {
   const campaignRequests: string[] = []

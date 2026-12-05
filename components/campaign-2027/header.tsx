@@ -8,11 +8,9 @@ import { type KeyboardEvent, useEffect, useRef, useState } from "react"
 import CampaignTabs from "@/components/campaign-tabs"
 import { campaign2027 } from "./content"
 
-const sectionLinks = campaign2027.links.filter(({ id }) => id !== "ung-ho")
-const desktopLinks = sectionLinks.filter(({ id }) => id !== "chien-dich" && id !== "nhin-lai-2026" && id !== "lo-trinh")
 type Section = (typeof campaign2027.links)[number]["id"]
 
-export default function Campaign2027Header() {
+export default function Campaign2027Header({ showDonations }: { showDonations: boolean }) {
   const pathname = usePathname()
   const isLanding = pathname === "/"
   const [active, setActive] = useState<Section | null>(null)
@@ -57,14 +55,18 @@ export default function Campaign2027Header() {
 
   const landingPath = isLanding ? "" : "/"
   const backTransition = isLanding ? undefined : ["campaign-back"]
+  const sectionLinks = campaign2027.links.filter(({ id }) => id !== "ung-ho" && (showDonations || id !== "sao-ke"))
+  const desktopLinks = sectionLinks.filter(({ id }) => id !== "chien-dich" && id !== "nhin-lai-2026" && id !== "lo-trinh")
   const sectionLink = ({ id, label }: (typeof campaign2027.links)[number], close = false) => (
-    <Link key={id} href={`${landingPath}#${id}`} transitionTypes={backTransition} aria-current={isLanding && active === id ? "location" : undefined} onClick={close ? () => closeMenu() : undefined}>
-      {label}
-    </Link>
-  )
-  const shopLink = (
-    <Link className="xtn27-header-shop" href="/2027/gian-hang" transitionTypes={["campaign-forward"]} aria-current={pathname === "/2027/gian-hang" ? "page" : undefined} onClick={() => closeMenu()}>
-      <ShoppingBag size={15} aria-hidden="true" /> Gian hàng
+    <Link
+      key={id}
+      className={id === "gian-hang" ? "xtn27-header-shop" : undefined}
+      href={`${landingPath}#${id}`}
+      transitionTypes={backTransition}
+      aria-current={isLanding && active === id ? "location" : undefined}
+      onClick={close ? () => closeMenu() : undefined}
+    >
+      {id === "gian-hang" && <ShoppingBag size={15} aria-hidden="true" />} {label}
     </Link>
   )
 
@@ -84,17 +86,17 @@ export default function Campaign2027Header() {
       </Link>
       <nav className="xtn27-desktop-sections" aria-label="Nội dung chiến dịch">
         {desktopLinks.map((link) => sectionLink(link))}
-        {shopLink}
       </nav>
       <div className="xtn27-season"><CampaignTabs current="2027" /></div>
-      <Link className="xtn27-header-cta" href={`${landingPath}#ung-ho`} transitionTypes={backTransition} aria-current={isLanding && active === "ung-ho" ? "location" : undefined}>
-        Ủng hộ 2027 <ArrowUpRight size={16} aria-hidden="true" />
-      </Link>
+      {showDonations && (
+        <Link className="xtn27-header-cta" href={`${landingPath}#ung-ho`} transitionTypes={backTransition} aria-current={isLanding && active === "ung-ho" ? "location" : undefined}>
+          Ủng hộ 2027 <ArrowUpRight size={16} aria-hidden="true" />
+        </Link>
+      )}
       <details className="xtn27-mobile-menu" ref={menu} onKeyDown={closeMenu}>
         <summary aria-label="Mục trên trang"><Menu size={21} aria-hidden="true" /></summary>
         <nav aria-label="Nội dung chiến dịch">
           {sectionLinks.map((link) => sectionLink(link, true))}
-          {shopLink}
         </nav>
       </details>
     </header>

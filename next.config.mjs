@@ -1,7 +1,10 @@
 /** @type {import('next').NextConfig} */
 const nextConfig = {
   async redirects() {
-    return [{ source: '/2027', destination: '/', permanent: true }]
+    return [
+      { source: '/2027', destination: '/', permanent: true },
+      { source: '/2027/gian-hang', destination: '/#gian-hang', permanent: true },
+    ]
   },
   images: {
     formats: ['image/avif', 'image/webp'],

@@ -12,6 +12,7 @@ export const campaign2027 = {
   campaignMark: "/media/campaign-2027/canva/campaign-mark.webp",
   links: [
     { id: "chien-dich", label: "Chiến dịch" },
+    { id: "gian-hang", label: "Gian hàng" },
     { id: "hoat-dong", label: "Hoạt động" },
     { id: "nhin-lai-2026", label: "Nhìn lại 2026" },
     { id: "khoanh-khac", label: "Khoảnh khắc" },

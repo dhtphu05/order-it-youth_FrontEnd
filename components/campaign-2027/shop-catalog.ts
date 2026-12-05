@@ -1,46 +1,47 @@
-type CampaignShopImage = {
-  src: `/products/${string}` | `/media/campaign-2027/shop/${string}`
-  alt: string
-  width: number
-  height: number
-}
+type ShopImage = `/media/campaign-2027/shop/${string}.webp`
 
-export type CampaignShopProduct = {
-  id: string
+type CampaignShopProduct = {
   name: string
-  description: string
   priceVnd: number
-  images: readonly [CampaignShopImage, ...CampaignShopImage[]]
+  images: readonly [ShopImage] | readonly [ShopImage, ShopImage]
 }
 
-const creamPuffs = { src: "/products/su-kem.png", alt: "Bánh su kem", width: 1000, height: 1000 } as const
-const friedPasta = { src: "/products/nui-chien.png", alt: "Nui chiên", width: 350, height: 350 } as const
+export const campaign2027OrderForm = "https://docs.google.com/forms/d/e/1FAIpQLSevqByAKMyE3gu17eRp3FloXrmNu9KlEZs4Kxjl2j-Dq3n0sw/viewform"
 
-export const campaign2027ShopArchive = [creamPuffs, friedPasta] as const
-
-export const campaign2027DemoCatalog: readonly CampaignShopProduct[] = [
+export const campaign2027ShopCatalog: readonly CampaignShopProduct[] = [
   {
-    id: "banh-su-kem",
-    name: "Bánh su kem",
-    description: "Hộp bánh vỏ mềm với nhân kem mát.",
+    name: "Bánh mì phô mai sâu bò",
     priceVnd: 25_000,
-    images: [creamPuffs],
+    images: ["/media/campaign-2027/shop/banh-mi-pho-mai.webp"],
   },
   {
-    id: "nui-chien",
-    name: "Nui chiên",
-    description: "Nui chiên giòn, đóng túi để dễ mang theo.",
-    priceVnd: 20_000,
-    images: [friedPasta],
+    name: "Bánh su kem truyền thống",
+    priceVnd: 25_000,
+    images: ["/media/campaign-2027/shop/banh-su-kem.webp"],
   },
   {
-    id: "combo-an-vat",
-    name: "Combo ăn vặt",
-    description: "Một hộp bánh su kem và một túi nui chiên.",
-    priceVnd: 40_000,
-    images: [creamPuffs, friedPasta],
+    name: "Bánh tráng Xì Lay vị cay",
+    priceVnd: 15_000,
+    images: ["/media/campaign-2027/shop/banh-trang-cay.webp"],
+  },
+  {
+    name: "Bánh tráng Xì Lay vị phô mai",
+    priceVnd: 15_000,
+    images: ["/media/campaign-2027/shop/banh-trang-pho-mai.webp"],
+  },
+  {
+    name: "Dây đeo thẻ",
+    priceVnd: 35_000,
+    images: ["/media/campaign-2027/shop/day-deo-the.webp"],
+  },
+  {
+    name: "Móc khóa DUT",
+    priceVnd: 15_000,
+    images: ["/media/campaign-2027/shop/moc-khoa-dut-mat-truoc.webp", "/media/campaign-2027/shop/moc-khoa-dut-mat-sau.webp"],
+  },
+  {
+    name: "Móc khóa linh vật Khoa CNTT",
+    priceVnd: 15_000,
+    images: ["/media/campaign-2027/shop/moc-khoa-linh-vat.webp"],
   },
 ]
-
-// Publish only products and prices confirmed for this campaign.
-export const campaign2027ShopCatalog: readonly CampaignShopProduct[] = []

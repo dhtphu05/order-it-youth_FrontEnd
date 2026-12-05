@@ -45,7 +45,10 @@ test("the same ribbon crosses between sections and returns when scrolling up", a
   await showSeam(page, "nhin-lai-2026")
   await expect(ribbon).toBeInViewport({ ratio: 0.15 })
   await expect.poll(() => artworkIsPainted(ribbon)).toBe(true)
-  await expect.poll(async () => Math.abs(await horizontalCenter(ribbon) - 0.72)).toBeLessThan(0.06)
+  await expect.poll(async () => {
+    const offsetFromCenter = Math.abs(await horizontalCenter(ribbon) - 0.5)
+    return Math.abs(offsetFromCenter - 0.22)
+  }).toBeLessThan(0.06)
   const originalRibbon = await ribbon.elementHandle()
   const firstX = await horizontalCenter(ribbon)
 
@@ -99,7 +102,7 @@ test("reducing motion stops the artwork and keeps section links available", asyn
 test("the artwork scales down in smaller gaps around controls", async ({ page }) => {
   await page.goto("/")
   const ribbon = page.locator(stageSelector).locator(ribbonSelector)
-  await showSeam(page, "sao-ke")
+  await showSeam(page, "lo-trinh")
   await expect.poll(() => artworkIsPainted(ribbon)).toBe(true)
   await expect.poll(() => ribbon.evaluate((element) => {
     const { a, b } = new DOMMatrixReadOnly(getComputedStyle(element).transform)

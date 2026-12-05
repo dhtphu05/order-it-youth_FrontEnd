@@ -5,13 +5,14 @@ import { ArrowDown, ArrowUpRight, CalendarDays, Heart, MapPin } from "lucide-rea
 import { recap, type RecapPhoto } from "@/lib/recap-2026"
 import Donation2027 from "@/components/campaign-2027/donation"
 import CampaignDonationDemo from "@/components/campaign-2027/donation-demo"
-import { campaign2027Demo } from "@/components/campaign-2027/demo-config"
+import { campaign2027Demo, campaign2027DonationsVisible } from "@/components/campaign-2027/demo-config"
 import { campaign2027, campaign2027Artwork } from "@/components/campaign-2027/content"
 import CampaignOrganizers, { CampaignOrganizerCredit } from "@/components/campaign-2027/organizers"
 import { CampaignQuestions, CampaignRoute } from "@/components/campaign-2027/participation"
 import CampaignProgram from "@/components/campaign-2027/program-section"
 import CampaignPhotoStory from "@/components/campaign-2027/photo-story"
 import CampaignVideoRecap from "@/components/campaign-2027/video-recap"
+import CampaignShop from "@/components/campaign-2027/shop"
 import CampaignDonationLedger from "@/components/campaign-2027/ledger"
 import CampaignRouteTransition from "@/components/campaign-2027/route-transition"
 import CampaignScrollMotion from "@/components/campaign-2027/scroll-motion"
@@ -127,9 +128,11 @@ export default function Campaign2027Page() {
       <main id="noi-dung-2027" tabIndex={-1} data-xtn27-motion-root>
         <CampaignScrollMotion />
         <CampaignArtHandoff />
-        <a className="xtn27-pill xtn27-fixed-donation" href="#ung-ho">
-          <Heart size={18} aria-hidden="true" /> Ủng hộ chiến dịch
-        </a>
+        {campaign2027DonationsVisible && (
+          <a className="xtn27-pill xtn27-fixed-donation" href="#ung-ho">
+            <Heart size={18} aria-hidden="true" /> Ủng hộ chiến dịch
+          </a>
+        )}
         <div className="xtn27-opening">
           <section className="xtn27-hero" aria-labelledby="tieu-de-2027">
             {landscape && <HeroLandscape src={landscape} mobileSrc={landscapeMobile} />}
@@ -143,8 +146,8 @@ export default function Campaign2027Page() {
                   <span><MapPin size={16} aria-hidden="true" /> {location}</span>
                 </a>
                 <div className="xtn27-hero-actions">
-                  <a href="#ung-ho" className="xtn27-pill">
-                    Ủng hộ 2027 <ArrowUpRight aria-hidden="true" size={19} />
+                  <a href={campaign2027DonationsVisible ? "#ung-ho" : "#gian-hang"} className="xtn27-pill">
+                    {campaign2027DonationsVisible ? "Ủng hộ 2027" : "Xem gian hàng"} <ArrowUpRight aria-hidden="true" size={19} />
                   </a>
                   <a href="#chien-dich" className="xtn27-text-link">
                     Khám phá chiến dịch <ArrowDown aria-hidden="true" size={17} />
@@ -185,6 +188,7 @@ export default function Campaign2027Page() {
             </div>
           </section>
         </div>
+        <CampaignShop />
         <CampaignProgram />
         <section id="nhin-lai-2026" className="xtn27-archive" aria-labelledby="ky-uc-2026" data-xtn27-art-stop>
           {landscape && (
@@ -230,19 +234,12 @@ export default function Campaign2027Page() {
         <div className="xtn27-scene-bridge" aria-hidden="true" />
         <CampaignOrganizers />
         <CampaignRoute />
-        <section className="xtn27-shop-invite" aria-labelledby="gian-hang-title" data-xtn27-art-stop="compact">
-          <div className="xtn27-shell xtn27-shop-invite-inner">
-            <div data-xtn27-reveal>
-              <h2 className="xtn27-section-title" id="gian-hang-title">Gian hàng gây quỹ</h2>
-              <p>Xem các món gây quỹ của Dệt Nắng Miền Quế và liên hệ qua Messenger nếu bạn quan tâm.</p>
-            </div>
-            <Link href="/2027/gian-hang" transitionTypes={["campaign-forward"]} className="xtn27-pill">
-              Vào gian hàng <ArrowUpRight size={18} aria-hidden="true" />
-            </Link>
-          </div>
-        </section>
-        {campaign2027Demo ? <CampaignDonationDemo /> : <Donation2027 />}
-        <CampaignDonationLedger demo={campaign2027Demo} />
+        {campaign2027DonationsVisible && (
+          <>
+            {campaign2027Demo ? <CampaignDonationDemo /> : <Donation2027 />}
+            <CampaignDonationLedger demo={campaign2027Demo} />
+          </>
+        )}
         <CampaignQuestions />
       </main>
     </CampaignRouteTransition>

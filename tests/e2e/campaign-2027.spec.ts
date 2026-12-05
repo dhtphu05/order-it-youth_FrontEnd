@@ -1,6 +1,8 @@
 import AxeBuilder from "@axe-core/playwright"
 import { expect, test } from "@playwright/test"
 
+const showDonations = process.env.CAMPAIGN_2027_SHOW_DONATIONS === "1"
+
 test.beforeEach(async ({ page }) => {
   await page.route("**/api/**", (route) => {
     const path = new URL(route.request().url()).pathname
@@ -12,6 +14,23 @@ test.beforeEach(async ({ page }) => {
     }
     return route.abort()
   })
+})
+
+test("the default landing keeps the shop and omits cash donations and the statement", async ({ page }) => {
+  test.skip(showDonations, "Requires the default build with cash donations hidden.")
+  const donationRequests: string[] = []
+  page.on("request", (request) => {
+    const { pathname } = new URL(request.url())
+    if (/^\/api\/campaigns\/2027\/donations(?:\/|$)/.test(pathname)) donationRequests.push(pathname)
+  })
+
+  await page.goto("/")
+  await expect(page.locator("#ung-ho, #sao-ke")).toHaveCount(0)
+  await expect(page.locator('a[href$="#ung-ho"], a[href$="#sao-ke"]')).toHaveCount(0)
+  await expect(page.locator("#thac-mac")).not.toContainText(/VietQR|Mình kiểm tra khoản ủng hộ bằng cách nào\?/i)
+  await expect(page.locator("#gian-hang").getByRole("heading", { name: "Gian hàng gây quỹ" })).toBeVisible()
+  await expect(page.locator("#gian-hang").getByRole("link", { name: "Đặt đơn", exact: true })).toBeVisible()
+  expect(donationRequests).toEqual([])
 })
 
 test("both 2026 pages link to the current campaign homepage", async ({ page }) => {
@@ -31,9 +50,9 @@ test("both 2026 pages link to the current campaign homepage", async ({ page }) =
 
 test("old 2027 links redirect to the homepage with their query and fragment", async ({ page }) => {
   await page.emulateMedia({ reducedMotion: "reduce" })
-  await page.goto("/2027?source=archive#ung-ho")
-  await expect(page).toHaveURL("/?source=archive#ung-ho")
-  await expect(page.getByRole("heading", { name: "Ủng hộ bằng tiền" })).toBeInViewport()
+  await page.goto("/2027?source=archive#thac-mac")
+  await expect(page).toHaveURL("/?source=archive#thac-mac")
+  await expect(page.getByRole("heading", { name: "Câu hỏi thường gặp" })).toBeInViewport()
 })
 
 test("the official landscape fills the hero and its text layers move independently", async ({ page }) => {
@@ -80,9 +99,9 @@ test("campaign sections remain accessible on narrow screens with reduced motion"
     await page.setViewportSize({ width, height: 900 })
     await expect.poll(() => page.evaluate(() => document.documentElement.scrollWidth - innerWidth)).toBeLessThanOrEqual(1)
   }
-  await page.locator(".xtn27-header").getByRole("link", { name: "Ủng hộ 2027" }).click()
-  await expect(page).toHaveURL("/#ung-ho")
-  await expect(page.locator("#ung-ho h2")).toBeInViewport()
+  await page.locator(".xtn27-header").getByRole("link", { name: "Gian hàng", exact: true }).click()
+  await expect(page).toHaveURL("/#gian-hang")
+  await expect(page.locator("#gian-hang h2")).toBeInViewport()
   const { violations } = await new AxeBuilder({ page }).withTags(["wcag2a", "wcag2aa", "wcag21aa"]).analyze()
   expect(violations).toEqual([])
 })
@@ -127,21 +146,23 @@ test("the 2027 gallery opens from the keyboard and returns focus", async ({ page
   await expect(firstPhoto).toBeFocused()
 })
 
-test("the campaign and store share navigation and keep the VietQR anchor", async ({ page }) => {
+test("the campaign header reaches the shop on the same page", async ({ page }) => {
+  await page.emulateMedia({ reducedMotion: "reduce" })
   await page.goto("/")
   const header = page.locator(".xtn27-header")
   await header.evaluate((element) => element.setAttribute("data-motion-test", "persistent"))
-  await page.getByRole("link", { name: "Vào gian hàng" }).click()
-  await expect(page).toHaveURL(/\/2027\/gian-hang$/)
-  await expect(page.getByRole("heading", { name: "Gian hàng gây quỹ", level: 1 })).toBeVisible()
-  await expect(header).toHaveAttribute("data-motion-test", "persistent")
-  await page.getByRole("link", { name: "Ủng hộ qua VietQR" }).click()
-  await expect(page).toHaveURL("/#ung-ho")
-  await expect(page.getByRole("heading", { name: "Ủng hộ bằng tiền" })).toBeInViewport()
+  const mobileMenu = header.locator(".xtn27-mobile-menu")
+  if (await mobileMenu.isVisible()) await mobileMenu.locator("summary").click()
+  const shopLink = header.getByRole("link", { name: "Gian hàng", exact: true })
+  await expect(shopLink).toHaveAttribute("href", "#gian-hang")
+  await shopLink.click()
+  await expect(page).toHaveURL("/#gian-hang")
+  await expect(page.getByRole("heading", { name: "Gian hàng gây quỹ", level: 2 })).toBeInViewport()
   await expect(header).toHaveAttribute("data-motion-test", "persistent")
 })
 
 test("the fixed donation shortcut stays visible while reading the landing page", async ({ page }) => {
+  test.skip(!showDonations, "Requires the build with cash donations enabled.")
   await page.emulateMedia({ reducedMotion: "reduce" })
   await page.goto("/")
   const shortcut = page.getByRole("link", { name: "Ủng hộ chiến dịch", exact: true })
@@ -172,6 +193,6 @@ test.describe("before hydration", () => {
     await page.locator("#thac-mac summary").first().click()
     await expect(page.locator("#thac-mac details[open]")).toHaveCount(1)
     await expect(page.getByRole("link", { name: "Xem bản tổng kết 2026" })).toHaveAttribute("href", "/showcase-2026")
-    await expect(page.locator("#ung-ho h2")).toBeVisible()
+    await expect(page.locator("#gian-hang h2")).toBeVisible()
   })
 })

@@ -1,5 +1,10 @@
 import { expect, test, type Route } from "@playwright/test"
 
+test.skip(
+  process.env.CAMPAIGN_2027_SHOW_DONATIONS !== "1" || process.env.CAMPAIGN_2027_DEMO === "1",
+  "Requires the build with cash donations enabled outside demo mode.",
+)
+
 const endpoint = "/api/campaigns/2027/donations"
 const receipt = {
   id: "de305d54-75b4-431b-adb2-eb6b9e546014",

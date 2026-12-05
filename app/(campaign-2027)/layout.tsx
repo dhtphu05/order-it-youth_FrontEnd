@@ -4,6 +4,7 @@ import { ArrowUp } from "lucide-react"
 import Campaign2027Header from "@/components/campaign-2027/header"
 import { CampaignOrganizerMarks } from "@/components/campaign-2027/organizers"
 import { campaign2027 } from "@/components/campaign-2027/content"
+import { campaign2027DonationsVisible } from "@/components/campaign-2027/demo-config"
 import "./campaign.css"
 
 export const metadata: Metadata = {
@@ -15,7 +16,7 @@ export default function Campaign2027Layout({ children }: { children: ReactNode }
   return (
     <div className="xtn27" id="dau-trang-2027">
       <a className="xtn27-skip" href="#noi-dung-2027">Đến nội dung chính</a>
-      <Campaign2027Header />
+      <Campaign2027Header showDonations={campaign2027DonationsVisible} />
       {children}
       <footer className="xtn27-footer">
         <div className="xtn27-shell xtn27-footer-layout">

@@ -4,7 +4,7 @@ The public landing is at `/`. Previous links to `/2027` redirect to the homepage
 
 Edit the three 2027 activity chapters in `components/campaign-2027/program.ts`. The proposed timeline is in `components/campaign-2027/participation.tsx`. The chapter captions identify archive photography from 2026.
 
-The `#khoanh-khac` gallery uses the existing A Lưới archive and its photo captions. The campaign and shop use native React View Transitions for in-app navigation and respect reduced-motion preferences.
+The `#khoanh-khac` gallery uses the existing A Lưới archive and its photo captions. The campaign uses anchor links for section navigation and respects reduced-motion preferences.
 
 ## Artwork
 
@@ -15,6 +15,8 @@ The `#khoanh-khac` gallery uses the existing A Lưới archive and its photo cap
 - Web derivatives are in `public/media/campaign-2027/canva/`. Their paths are in `components/campaign-2027/content.ts`. Keep source marks and use the supplied official exports when replacing these assets.
 
 ## Donation service
+
+Cash donations and the public ledger are hidden on the 2027 landing by default. Set `CAMPAIGN_2027_SHOW_DONATIONS=1` and rebuild the frontend to show both sections and their navigation links.
 
 The public frontend loads the 2027 API through `NEXT_PUBLIC_CAMPAIGN_2027_API_BASE_URL` when supplied. Use the backend origin, for example `https://staging-api.example.com`, and allow the exact frontend and admin origins in the backend CORS configuration. Legacy pages continue using the original public API.
 
@@ -32,13 +34,11 @@ The public ledger at `/#sao-ke` reads `GET /api/campaigns/2027/donations/ledger`
 
 ## Fundraising shop
 
-The shop is at `/2027/gian-hang`. Publish approved 2027 products and local photos in `components/campaign-2027/shop-catalog.ts`. Add approved photos under `public/media/campaign-2027/shop/`. Set `CAMPAIGN_2027_MESSENGER_URL` to the organizer's verified Messenger URL. The storefront is a display catalog with contact through Messenger.
-
-The 2026 product photos are archive examples. Monetary donations use the separate 2027 VietQR section.
+The shop is on the landing page at `/#gian-hang`, before the 2027 activities. The old `/2027/gian-hang` link redirects there. Update the products, prices and Google Forms order link in `components/campaign-2027/shop-catalog.ts`. Optimized product photos live in `public/media/campaign-2027/shop/`. For two-sided products, list the front photo first and the back photo second.
 
 ## Demo preview
 
-Build with `CAMPAIGN_2027_DEMO=1 pnpm build` to preview the sample shop, donations and ledger together, then serve with `pnpm start`. The demo uses local fixtures, a sample message preview and a text-only QR. The normal build (the flag unset) uses the live campaign integration. Set the flag only on builds intended to display demo data.
+Build with `CAMPAIGN_2027_SHOW_DONATIONS=1 CAMPAIGN_2027_DEMO=1 pnpm build` to preview sample donations and ledger entries, then serve with `pnpm start`. The demo uses local fixtures and a text-only QR. With donations visible and `CAMPAIGN_2027_DEMO` unset, the landing uses the live donation integration. The approved shop catalog and order link are the same in both builds.
 
 ## Deploy and verify
 
