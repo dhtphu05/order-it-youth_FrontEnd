@@ -6,6 +6,8 @@ test.skip(
 )
 
 const endpoint = "/api/campaigns/2027/donations"
+const studentTransferContent = "TEST2027_27T1_SinhVienMau_UngHoXTN2027"
+const fixtureQrPng = "iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mP8/x8AAwMCAO+a9s8AAAAASUVORK5CYII="
 const receipt = {
   id: "de305d54-75b4-431b-adb2-eb6b9e546014",
   statusToken: "r".repeat(43),
@@ -39,13 +41,19 @@ test.beforeEach(async ({ page }) => {
   await page.route("https://img.vietqr.io/**", async route => {
     await route.fulfill({
       contentType: "image/png",
-      body: Buffer.from("iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mP8/x8AAwMCAO+a9s8AAAAASUVORK5CYII=", "base64"),
+      body: Buffer.from(fixtureQrPng, "base64"),
     })
   })
 })
 
 test("student donation retries with the same key and a private code can check confirmation", async ({ page }) => {
   const attempts: string[] = []
+  await page.addInitScript(() => {
+    Object.defineProperty(navigator, "clipboard", {
+      configurable: true,
+      value: { writeText: async (value: string) => { document.documentElement.dataset.copiedText = value } },
+    })
+  })
   await page.route(`**${endpoint}`, async route => {
     const request = route.request()
     expect(request.method()).toBe("POST")
@@ -60,7 +68,7 @@ test("student donation retries with the same key and a private code can check co
     if (attempts.length === 1) {
       await route.fulfill({ status: 503, json: {} })
     } else {
-      await route.fulfill({ status: 201, json: receipt })
+      await route.fulfill({ status: 201, json: { ...receipt, transferContent: studentTransferContent, qrUrl: `data:image/png;base64,${fixtureQrPng}` } })
     }
   })
   await page.route(`**${endpoint}/${receipt.id}`, async route => {
@@ -69,7 +77,7 @@ test("student donation retries with the same key and a private code can check co
     expect((await request.allHeaders()).authorization).toBe(`Bearer ${receipt.statusToken}`)
     expect(new URL(request.url()).search).toBe("")
     await route.fulfill({
-      json: { amount: receipt.amount, transferCode: receipt.transferCode, status: "CONFIRMED" },
+      json: { amount: receipt.amount, transferCode: receipt.transferCode, transferContent: studentTransferContent, status: "CONFIRMED" },
     })
   })
   await page.goto("/#ung-ho")
@@ -85,6 +93,9 @@ test("student donation retries with the same key and a private code can check co
   await expect(section.getByText("Chờ ban tổ chức xác nhận", { exact: true })).toBeVisible()
   await expect(section.getByRole("img", { name: /Mã VietQR/ })).toBeVisible()
   await expect(section.getByText(receipt.recipient.accountName, { exact: true })).toBeVisible()
+  await expect(section.getByText(studentTransferContent, { exact: true })).toBeVisible()
+  await section.getByRole("button", { name: "Sao chép nội dung" }).click()
+  await expect(page.locator("html")).toHaveAttribute("data-copied-text", studentTransferContent)
   expect(attempts).toHaveLength(2)
   expect(attempts[0]).toMatch(/^[\da-f-]{36}$/i)
   expect(attempts[1]).toBe(attempts[0])
@@ -94,6 +105,7 @@ test("student donation retries with the same key and a private code can check co
   expect(code).toBe(`${receipt.id}.${receipt.statusToken}`)
   await section.getByRole("button", { name: "Kiểm tra trạng thái" }).click()
   await expect(section.getByText("Đã xác nhận", { exact: true })).toBeVisible()
+  await expect(section.getByText(studentTransferContent, { exact: true })).toBeVisible()
   await expect(section.getByRole("img", { name: /Mã VietQR/ })).toHaveCount(0)
   expect(page.url()).not.toContain(receipt.statusToken)
 
@@ -102,7 +114,28 @@ test("student donation retries with the same key and a private code can check co
   await section.getByLabel("Nhập mã tra cứu riêng").fill(code)
   await section.getByRole("button", { name: "Tra cứu trạng thái" }).click()
   await expect(section.getByText("Đã xác nhận", { exact: true })).toBeVisible()
+  await expect(section.getByText(studentTransferContent, { exact: true })).toBeVisible()
   expect(page.url()).not.toContain(receipt.statusToken)
+})
+
+test("shows the voluntary contribution tiers only to students", async ({ page }) => {
+  await page.goto("/#ung-ho")
+  const section = page.locator("#ung-ho")
+  const guidance = section.getByText("Mốc quy đổi điểm PVCĐ", { exact: true })
+  await guidance.click()
+  const table = section.getByRole("table", { name: "Mốc quy đổi điểm PVCĐ" })
+  await expect(table.getByRole("row")).toHaveText([
+    "Mức đóng góp (VNĐ)Điểm PVCĐ",
+    "Từ 20.000 đến dưới 40.0003 điểm",
+    "Từ 40.000 đến dưới 60.0005 điểm",
+    "Từ 60.000 đến dưới 100.0007 điểm",
+    "Từ 100.000 đến dưới 120.0008 điểm",
+    "Từ 120.00010 điểm",
+  ])
+  await expect(section.getByText(/đóng góp là tự nguyện/i)).toBeVisible()
+  await expect(section.getByText(/Đoàn trường.*công nhận/i)).toBeVisible()
+  await section.getByRole("radio", { name: "Khách ủng hộ" }).check()
+  await expect(guidance).toHaveCount(0)
 })
 
 test("validates a student donation without sending an invalid request", async ({ page }) => {
@@ -120,6 +153,25 @@ test("validates a student donation without sending an invalid request", async ({
   await expect(amount).toHaveAttribute("aria-invalid", "true")
   await expect(section.getByText("Nhập MSSV hợp lệ, từ 3 đến 20 ký tự.")).toBeVisible()
   expect(attemptedCreates).toEqual([])
+})
+
+test("guides students to fix details that cannot form a valid bank memo", async ({ page }) => {
+  await page.route(`**${endpoint}`, route => route.fulfill({
+    status: 400,
+    json: { code: "CAMPAIGN_2027_TRANSFER_CONTENT_INVALID", message: "Internal validation detail" },
+  }))
+  await page.goto("/#ung-ho")
+  const section = page.locator("#ung-ho")
+  const name = section.getByLabel("Họ và tên", { exact: true })
+  await section.getByLabel("Số tiền ủng hộ").fill("50000")
+  await name.fill("--")
+  await section.getByLabel("Mã số sinh viên").fill("TEST2027")
+  await section.getByLabel("Lớp", { exact: true }).fill("27T1")
+  await section.getByRole("button", { name: "Tạo mã VietQR" }).click()
+  await expect(section.getByRole("alert")).toContainText("Hãy nhập họ tên và lớp có chữ hoặc số")
+  await expect(section.getByRole("alert")).toContainText("dài hơn 95 ký tự")
+  await expect(section.getByRole("alert")).not.toContainText("Internal validation detail")
+  await expect(name).toHaveValue("--")
 })
 
 test("guest donation excludes student data and a QR load error leaves transfer details", async ({ page }) => {

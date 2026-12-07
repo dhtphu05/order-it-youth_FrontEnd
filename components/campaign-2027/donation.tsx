@@ -32,12 +32,23 @@ const formatMoney = new Intl.NumberFormat("vi-VN", {
 }).format
 
 const suggestedAmounts = [50_000, 100_000, 200_000]
+const studentCreditTiers = [
+  ["Từ 20.000 đến dưới 40.000", 3],
+  ["Từ 40.000 đến dưới 60.000", 5],
+  ["Từ 60.000 đến dưới 100.000", 7],
+  ["Từ 100.000 đến dưới 120.000", 8],
+  ["Từ 120.000", 10],
+] as const
 
 function errorMessage(error: unknown, operation: "create" | "status") {
-  const status = error instanceof Donation2027ApiError ? error.status : null
+  const apiError = error instanceof Donation2027ApiError ? error : null
+  const status = apiError?.status
   if (status === 429) return "Bạn đã gửi nhiều yêu cầu. Vui lòng đợi một lát rồi thử lại."
   if (status === 404 && operation === "status") return "Không tìm thấy khoản ủng hộ. Hãy kiểm tra mã tra cứu riêng."
   if (status === 409 && operation === "create") return "Thông tin không khớp với yêu cầu trước đó. Hãy kiểm tra lại thông tin và thử lại."
+  if (status === 400 && operation === "create" && apiError?.code === "CAMPAIGN_2027_TRANSFER_CONTENT_INVALID") {
+    return "Hãy nhập họ tên và lớp có chữ hoặc số. Nếu nội dung chuyển khoản dài hơn 95 ký tự, hãy dùng mã lớp ngắn hơn hoặc viết gọn họ tên."
+  }
   return operation === "create"
     ? "Chưa thể tạo mã VietQR. Bạn có thể thử lại với cùng thông tin."
     : "Chưa thể kiểm tra trạng thái. Vui lòng thử lại."
@@ -150,6 +161,18 @@ function DonationForm({ minAmount, onReceipt }: {
             <DonationField name="studentClass" label="Lớp" error={errors.studentClass} required maxLength={60} disabled={busy} />
           </div>
           <p className="xtn27-donation-note">Ban tổ chức dùng thông tin sinh viên để đối soát khoản ủng hộ.</p>
+          <details className="xtn27-donation-lookup">
+            <summary>Mốc quy đổi điểm PVCĐ</summary>
+            <p className="xtn27-donation-note">Mức đóng góp là tự nguyện. Điểm PVCĐ do Đoàn trường thẩm định và công nhận.</p>
+            <table className="xtn27-donation-credits" aria-label="Mốc quy đổi điểm PVCĐ">
+              <thead><tr><th scope="col">Mức đóng góp (VNĐ)</th><th scope="col">Điểm PVCĐ</th></tr></thead>
+              <tbody>
+                {studentCreditTiers.map(([range, points]) => (
+                  <tr key={points}><td>{range}</td><td>{points} điểm</td></tr>
+                ))}
+              </tbody>
+            </table>
+          </details>
         </>
       )}
 
@@ -199,6 +222,7 @@ function ReceiptView({ receipt, onNewDonation }: { receipt: Donation2027Receipt;
   const headingRef = useRef<HTMLHeadingElement>(null)
   const confirmed = payment.status === "CONFIRMED"
   const lookupCode = `${receipt.id}.${receipt.statusToken}`
+  const transferContent = payment.transferContent ?? receipt.transferContent ?? payment.transferCode
 
   useEffect(() => {
     headingRef.current?.focus()
@@ -242,13 +266,13 @@ function ReceiptView({ receipt, onNewDonation }: { receipt: Donation2027Receipt;
       )}
       <dl className="xtn27-donation-transfer">
         <div><dt>Số tiền</dt><dd>{formatMoney(payment.amount)}</dd></div>
-        <div><dt>Nội dung chuyển khoản</dt><dd>{payment.transferCode}</dd></div>
+        <div><dt>Nội dung chuyển khoản</dt><dd>{transferContent}</dd></div>
       </dl>
       {!confirmed && <p className="xtn27-donation-note">Kiểm tra tên người nhận và giữ nguyên số tiền, nội dung chuyển khoản để ban tổ chức đối soát.</p>}
       <div className="xtn27-donation-actions">
         {!confirmed && (
           <>
-            <Button type="button" variant="outline" onClick={() => copy(payment.transferCode, "nội dung chuyển khoản")}><Clipboard aria-hidden="true" />Sao chép nội dung</Button>
+            <Button type="button" variant="outline" onClick={() => copy(transferContent, "nội dung chuyển khoản")}><Clipboard aria-hidden="true" />Sao chép nội dung</Button>
             <Button type="button" variant="outline" disabled={busy} onClick={refreshStatus}><RefreshCw aria-hidden="true" />{busy ? "Đang kiểm tra…" : "Kiểm tra trạng thái"}</Button>
           </>
         )}
@@ -310,7 +334,7 @@ function DonationLookup() {
           <PaymentStatus payment={payment} />
           <dl className="xtn27-donation-transfer">
             <div><dt>Số tiền</dt><dd>{formatMoney(payment.amount)}</dd></div>
-            <div><dt>Nội dung chuyển khoản</dt><dd>{payment.transferCode}</dd></div>
+            <div><dt>Nội dung chuyển khoản</dt><dd>{payment.transferContent ?? payment.transferCode}</dd></div>
           </dl>
         </div>
       )}

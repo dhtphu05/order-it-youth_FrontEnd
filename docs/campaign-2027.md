@@ -28,7 +28,11 @@ Back-end settings belong in the deployment environment:
 - Configure `CAMPAIGN_2027_VIETQR_BANK_CODE`, `CAMPAIGN_2027_VIETQR_BANK_NAME`, `CAMPAIGN_2027_VIETQR_ACCOUNT_NO` and `CAMPAIGN_2027_VIETQR_ACCOUNT_NAME` for the approved 2027 destination.
 - Set `CAMPAIGN_2027_STATUS_SECRET` to a strong backend-only secret of at least 32 bytes. Keep the same secret while issued receipt codes are in use.
 
-Users can copy the private receipt code to check confirmation later. Admins reconcile against the bank statement using the exact transfer amount, transfer code and unique transaction reference. The 2027 flow collects student identification for reconciliation when selected. 2027 credit rules and certificates require separate approval.
+New student receipts use `MSSV_Lop_HoTen_UngHoXTN2027` as the bank memo. The API normalizes the text for bank transfer and creates the QR locally. The page shows and copies the same memo. Guest receipts and receipts that were issued before this change use their stored transfer codes. Admins reconcile using the amount, bank memo and unique bank transaction reference. Users keep a separate private receipt code to check confirmation later.
+
+A student can create multiple receipts with the same amount and memo. Each bank transaction reference can confirm one receipt. If the details match multiple pending receipts, ask the donor for their bank transfer receipt and compare the transaction and donation creation times before confirming.
+
+The student form shows the voluntary contribution tiers. The school determines official PVCĐ credit after review.
 
 The public ledger at `/#sao-ke` reads `GET /api/campaigns/2027/donations/ledger` from the same campaign API. It lists confirmed contributions by Vietnam-local confirmation date and amount, with anonymous donors and aggregate totals. It does not expose payment or receipt references.
 
@@ -46,3 +50,9 @@ Build with `CAMPAIGN_2027_SHOW_DONATIONS=1 CAMPAIGN_2027_DEMO=1 pnpm build` to p
 2. Run the frontend build, lint, typecheck and Playwright suite. Use synthetic data and mocked requests for public and admin browser tests.
 3. Review the frontend in Vercel Preview. Verify that preview CORS is restricted to the intended origins and that the form stays closed when the backend config is incomplete.
 4. Check desktop and mobile navigation, 2026 certificate regression, duplicate submissions, unauthorized confirmation and the manual status transition. At the API edge, verify separate rate-limit buckets for separate clients through the trusted reverse proxy. Confirm the organizer's bank details in the admin environment before opening production donations.
+
+### Production rollout
+
+1. Keep production receipt creation disabled with `CAMPAIGN_2027_DONATIONS_ENABLED=false`. Apply the additive migration that stores the bank memo.
+2. Deploy the compatible public and admin clients and the API. Verify on staging that the QR uses the approved recipient and memo, then confirm a test receipt from the admin page with a unique bank transaction reference.
+3. Enable the production API and rebuild the public site with `CAMPAIGN_2027_SHOW_DONATIONS=1`. An older public client cannot read the new QR and memo, so reload any campaign pages opened before the update before creating a new receipt.

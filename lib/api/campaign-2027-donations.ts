@@ -20,14 +20,19 @@ const configSchema = z.object({
   enabled: z.boolean(),
   minAmount: z.number().int().min(MIN_DONATION_AMOUNT).max(MAX_DONATION_AMOUNT),
 })
+const apiErrorSchema = z.object({ code: z.string() })
 const statusSchema = z.object({
   transferCode: z.string().min(1).max(40),
+  transferContent: z.string().min(1).max(95).optional(),
   amount: z.number().int().min(MIN_DONATION_AMOUNT).max(MAX_DONATION_AMOUNT),
   status: z.enum(["PENDING", "CONFIRMED"]),
 })
 const receiptSchema = statusSchema.extend({
   ...referenceSchema.shape,
-  qrUrl: z.url({ protocol: /^https$/, hostname: /^img\.vietqr\.io$/ }),
+  qrUrl: z.union([
+    z.url({ protocol: /^https$/, hostname: /^img\.vietqr\.io$/ }),
+    z.string().regex(/^data:image\/png;base64,(?=iVBORw0KGgo)(?:[A-Za-z0-9+/]{4})+(?:[A-Za-z0-9+/]{2}==|[A-Za-z0-9+/]{3}=)?$/),
+  ]),
   recipient: z.object({
     bankName: z.string().min(1),
     accountNumber: z.string().min(1),
@@ -55,7 +60,7 @@ export type Donation2027Reference = z.infer<typeof referenceSchema>
 export type Donation2027Ledger = z.infer<typeof ledgerSchema>
 
 export class Donation2027ApiError extends Error {
-  constructor(public readonly status: number) {
+  constructor(public readonly status: number, public readonly code?: string) {
     super("Campaign donation request failed")
   }
 }
@@ -75,7 +80,12 @@ async function request<T>(
     referrerPolicy: "no-referrer",
     signal: signal ? AbortSignal.any([signal, timeout]) : timeout,
   })
-  if (!response.ok) throw new Donation2027ApiError(response.status)
+  if (!response.ok) {
+    const error = response.status === 400
+      ? apiErrorSchema.safeParse(await response.json().catch(() => null))
+      : undefined
+    throw new Donation2027ApiError(response.status, error?.data?.code)
+  }
   return schema.parse(await response.json())
 }
 

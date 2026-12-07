@@ -253,6 +253,19 @@
   margin-top: .6rem;
 }
 
+.xtn27-donation-credits {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: .85rem;
+  line-height: 1.45;
+}
+
+.xtn27-donation-credits :is(th, td) {
+  padding: .5rem .6rem;
+  border-bottom: 1px solid #decba5;
+  text-align: start;
+}
+
 @media (min-width: 36rem) {
   .xtn27-donation-payment {
     grid-template-columns: minmax(0, 12rem) minmax(0, 1fr);
