@@ -1,11 +1,8 @@
 import { z } from "zod"
 
-import { API_ROOT } from "@/lib/api/donations"
-
-// Optional 2027 staging host, independent of the existing checkout and 2026 API.
-const campaignOrigin = process.env.NEXT_PUBLIC_CAMPAIGN_2027_API_BASE_URL?.trim().replace(/\/+$/, "")
-const campaignApiRoot = campaignOrigin ? `${campaignOrigin.replace(/\/api$/, "")}/api` : API_ROOT
-const endpoint = `${campaignApiRoot}/campaigns/2027/donations`
+const campaignBaseUrl = process.env.NEXT_PUBLIC_CAMPAIGN_2027_API_BASE_URL?.trim() || "https://api-xtn.lcdkhoacntt-dut.page"
+const campaignOrigin = campaignBaseUrl.replace(/\/+$/, "").replace(/\/api$/, "")
+const endpoint = `${campaignOrigin}/api/campaigns/2027/donations`
 export const MIN_DONATION_AMOUNT = 5_000
 export const MAX_DONATION_AMOUNT = 2_147_483_647
 export const STUDENT_ID_PATTERN = /^[A-Za-z0-9._-]{3,20}$/

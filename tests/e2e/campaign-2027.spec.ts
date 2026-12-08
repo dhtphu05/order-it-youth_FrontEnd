@@ -1,7 +1,7 @@
 import AxeBuilder from "@axe-core/playwright"
 import { expect, test } from "@playwright/test"
 
-const showDonations = process.env.CAMPAIGN_2027_SHOW_DONATIONS === "1"
+const donationsHidden = process.env.CAMPAIGN_2027_SHOW_DONATIONS === "0"
 
 test.beforeEach(async ({ page }) => {
   await page.route("**/api/**", (route) => {
@@ -16,8 +16,8 @@ test.beforeEach(async ({ page }) => {
   })
 })
 
-test("the default landing keeps the shop and omits cash donations and the statement", async ({ page }) => {
-  test.skip(showDonations, "Requires the default build with cash donations hidden.")
+test("disabling cash donations hides their sections and navigation while keeping the shop", async ({ page }) => {
+  test.skip(!donationsHidden, "Requires CAMPAIGN_2027_SHOW_DONATIONS=0.")
   const donationRequests: string[] = []
   page.on("request", (request) => {
     const { pathname } = new URL(request.url())
@@ -162,7 +162,7 @@ test("the campaign header reaches the shop on the same page", async ({ page }) =
 })
 
 test("the fixed donation shortcut stays visible while reading the landing page", async ({ page }) => {
-  test.skip(!showDonations, "Requires the build with cash donations enabled.")
+  test.skip(donationsHidden, "Requires the build with cash donations enabled.")
   await page.emulateMedia({ reducedMotion: "reduce" })
   await page.goto("/")
   const shortcut = page.getByRole("link", { name: "Ủng hộ chiến dịch", exact: true })

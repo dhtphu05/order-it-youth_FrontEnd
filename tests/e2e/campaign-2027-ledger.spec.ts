@@ -1,7 +1,8 @@
 import { expect, test } from "@playwright/test"
+import { campaign2027Demo, campaign2027DonationsVisible } from "../../components/campaign-2027/demo-config"
 
 test.skip(
-  process.env.CAMPAIGN_2027_SHOW_DONATIONS !== "1" || process.env.CAMPAIGN_2027_DEMO === "1",
+  !campaign2027DonationsVisible || campaign2027Demo,
   "Requires the build with the donation statement enabled outside demo mode.",
 )
 

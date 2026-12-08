@@ -16,9 +16,9 @@ The `#khoanh-khac` gallery uses the existing A Lưới archive and its photo cap
 
 ## Donation service
 
-Cash donations and the public ledger are hidden on the 2027 landing by default. Set `CAMPAIGN_2027_SHOW_DONATIONS=1` and rebuild the frontend to show both sections and their navigation links.
+The 2027 landing shows the VietQR donation section at `/#ung-ho` and the public ledger at `/#sao-ke`. The form opens when the API config returns `enabled: true`. Set `CAMPAIGN_2027_SHOW_DONATIONS=0` and rebuild to hide both sections and their navigation links.
 
-The public frontend loads the 2027 API through `NEXT_PUBLIC_CAMPAIGN_2027_API_BASE_URL` when supplied. Use the backend origin, for example `https://staging-api.example.com`, and allow the exact frontend and admin origins in the backend CORS configuration. Legacy pages continue using the original public API.
+The 2027 section uses `https://api-xtn.lcdkhoacntt-dut.page` by default. Set `NEXT_PUBLIC_CAMPAIGN_2027_API_BASE_URL` to use a different backend origin for testing. Include the public site origin `https://tinhnguyen.lcdkhoacntt-dut.page` and any preview or admin origins in use in the backend's `CORS_ORIGINS`. Keep the existing entries when updating the list.
 
 The separate campaign module lives in the sibling `order-it-youth-api` repository. The manual reconciliation page lives at `/admin/campaigns/2027/donations` in `Order_IT_Youth_ADMIN`. It uses the existing administrator sign-in.
 
@@ -42,17 +42,17 @@ The shop is on the landing page at `/#gian-hang`, before the 2027 activities. Th
 
 ## Demo preview
 
-Build with `CAMPAIGN_2027_SHOW_DONATIONS=1 CAMPAIGN_2027_DEMO=1 pnpm build` to preview sample donations and ledger entries, then serve with `pnpm start`. The demo uses local fixtures and a text-only QR. With donations visible and `CAMPAIGN_2027_DEMO` unset, the landing uses the live donation integration. The approved shop catalog and order link are the same in both builds.
+Build with `CAMPAIGN_2027_DEMO=1 pnpm build` to preview sample donations and ledger entries, then serve with `pnpm start`. The demo uses local fixtures and a text-only QR. With `CAMPAIGN_2027_DEMO` unset, the visible section uses the live donation integration. The approved shop catalog and order link are the same in both builds.
 
 ## Deploy and verify
 
 1. Apply the additive campaign-donations migration to a test database, then deploy the API and admin UI to staging.
 2. Run the frontend build, lint, typecheck and Playwright suite. Use synthetic data and mocked requests for public and admin browser tests.
-3. Review the frontend in Vercel Preview. Verify that preview CORS is restricted to the intended origins and that the form stays closed when the backend config is incomplete.
+3. Review the frontend in Vercel Preview. Verify that preview CORS is restricted to the intended origins and that the form stays closed when the backend config is incomplete. With Web Analytics enabled in the Vercel project, verify that the root layout loads the Analytics script on the public site.
 4. Check desktop and mobile navigation, 2026 certificate regression, duplicate submissions, unauthorized confirmation and the manual status transition. At the API edge, verify separate rate-limit buckets for separate clients through the trusted reverse proxy. Confirm the organizer's bank details in the admin environment before opening production donations.
 
 ### Production rollout
 
 1. Keep production receipt creation disabled with `CAMPAIGN_2027_DONATIONS_ENABLED=false`. Apply the additive migration that stores the bank memo.
 2. Deploy the compatible public and admin clients and the API. Verify on staging that the QR uses the approved recipient and memo, then confirm a test receipt from the admin page with a unique bank transaction reference.
-3. Enable the production API and rebuild the public site with `CAMPAIGN_2027_SHOW_DONATIONS=1`. An older public client cannot read the new QR and memo, so reload any campaign pages opened before the update before creating a new receipt.
+3. Verify CORS for the production website and enable `CAMPAIGN_2027_DONATIONS_ENABLED=true` on the API. Reload campaign pages opened before the public client update before creating a new receipt.

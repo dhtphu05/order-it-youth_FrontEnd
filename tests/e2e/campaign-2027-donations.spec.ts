@@ -1,7 +1,8 @@
 import { expect, test, type Route } from "@playwright/test"
+import { campaign2027Demo, campaign2027DonationsVisible } from "../../components/campaign-2027/demo-config"
 
 test.skip(
-  process.env.CAMPAIGN_2027_SHOW_DONATIONS !== "1" || process.env.CAMPAIGN_2027_DEMO === "1",
+  !campaign2027DonationsVisible || campaign2027Demo,
   "Requires the build with cash donations enabled outside demo mode.",
 )
 
@@ -194,7 +195,13 @@ test("guest donation excludes student data and a QR load error leaves transfer d
 })
 
 test("closed VietQR does not show a deposit form or a fallback account", async ({ page }) => {
-  await page.route(`**${endpoint}/config`, route => route.fulfill({ json: { enabled: false, minAmount: 5_000 } }))
+  const campaignOrigin = new URL(
+    process.env.NEXT_PUBLIC_CAMPAIGN_2027_API_BASE_URL?.trim() || "https://api-xtn.lcdkhoacntt-dut.page",
+  ).origin
+  await page.route(`**${endpoint}/config`, route => {
+    expect(new URL(route.request().url()).origin).toBe(campaignOrigin)
+    return route.fulfill({ json: { enabled: false, minAmount: 5_000 } })
+  })
   await page.goto("/#ung-ho")
   const section = page.locator("#ung-ho")
   await expect(section.getByRole("heading", { name: "Kênh ủng hộ 2027 chưa mở" })).toBeVisible()
