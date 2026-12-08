@@ -77,6 +77,6 @@ test("distinguishes an unavailable statement from an empty statement and retries
   await expect(section.getByRole("alert")).toContainText("Chưa thể tải sao kê")
   await expect(section.getByRole("table")).toHaveCount(0)
   await section.getByRole("button", { name: "Thử tải lại" }).click()
-  await expect(section.getByText("Chưa có khoản ủng hộ được xác nhận.")).toBeVisible()
+  await expect(section.getByText("Chưa có khoản ủng hộ qua mã VietQR riêng được xác nhận.")).toBeVisible()
   await expect(section.getByRole("alert")).toHaveCount(0)
 })

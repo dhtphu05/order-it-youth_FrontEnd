@@ -1,13 +1,14 @@
 "use client"
 
 import Image from "next/image"
-import { ArrowUpRight, CircleCheck, Clipboard, Heart, QrCode, RefreshCw } from "lucide-react"
-import { AnimatePresence, motion, useReducedMotion } from "motion/react"
-import { type FormEvent, useEffect, useRef, useState } from "react"
+import { ArrowUpRight, ChevronDown, CircleCheck, Clipboard, Download, GraduationCap, QrCode, RefreshCw } from "lucide-react"
+import { AnimatePresence, motion, useInView, useReducedMotion } from "motion/react"
+import { type FormEvent, type ReactNode, useEffect, useRef, useState } from "react"
 
 import { Button } from "@/components/ui/button"
 import { Input } from "@/components/ui/input"
 import { Label } from "@/components/ui/label"
+import { campaign2027Artwork } from "./content"
 import {
   createDonation2027,
   Donation2027ApiError,
@@ -32,6 +33,13 @@ const formatMoney = new Intl.NumberFormat("vi-VN", {
 }).format
 
 const suggestedAmounts = [50_000, 100_000, 200_000]
+const directTransfer = {
+  qr: "/media/campaign-2027/donation/vietqr-ung-ho.png",
+  bank: "Techcombank",
+  account: "19076692289010",
+  recipient: "TRAN HUU DAT",
+  memo: "UngHoXTN2027",
+}
 const studentCreditTiers = [
   ["Từ 20.000 đến dưới 40.000", 3],
   ["Từ 40.000 đến dưới 60.000", 5],
@@ -163,7 +171,7 @@ function DonationForm({ minAmount, onReceipt }: {
           <p className="xtn27-donation-note">Ban tổ chức dùng thông tin sinh viên để đối soát khoản ủng hộ.</p>
           <details className="xtn27-donation-lookup">
             <summary>Mốc quy đổi điểm PVCĐ</summary>
-            <p className="xtn27-donation-note">Mức đóng góp là tự nguyện. Điểm PVCĐ do Đoàn trường thẩm định và công nhận.</p>
+            <p className="xtn27-donation-note">Mức đóng góp là tự nguyện. Bảng này dùng để ghi nhận phần đóng góp của sinh viên.</p>
             <table className="xtn27-donation-credits" aria-label="Mốc quy đổi điểm PVCĐ">
               <thead><tr><th scope="col">Mức đóng góp (VNĐ)</th><th scope="col">Điểm PVCĐ</th></tr></thead>
               <tbody>
@@ -346,11 +354,46 @@ type Availability =
   | { phase: "loading" | "error" }
   | { phase: "ready"; config: Donation2027Config }
 
-export default function Donation2027() {
+function DirectDonation() {
+  return (
+    <div className="xtn27-direct-donation">
+      <div className="xtn27-direct-heading">
+        <h3>Gửi ủng hộ qua VietQR</h3>
+        <p>Quét mã bằng ứng dụng ngân hàng và chọn mức đóng góp phù hợp với bạn.</p>
+      </div>
+      <div className="xtn27-donation-payment xtn27-direct-payment">
+        <div className="xtn27-direct-qr">
+          <Image src={directTransfer.qr} alt="Mã VietQR ủng hộ trực tiếp" width={525} height={525} unoptimized />
+          <a className="xtn27-text-link" href={directTransfer.qr} download>
+            Tải mã QR <Download size={16} aria-hidden="true" />
+          </a>
+        </div>
+        <dl className="xtn27-donation-transfer">
+          <div><dt>Ngân hàng</dt><dd>{directTransfer.bank}</dd></div>
+          <div><dt>Chủ tài khoản</dt><dd>{directTransfer.recipient}</dd></div>
+          <div><dt>Số tài khoản</dt><dd>{directTransfer.account}</dd></div>
+          <div><dt>Nội dung chuyển khoản</dt><dd>{directTransfer.memo}</dd></div>
+        </dl>
+      </div>
+      <p className="xtn27-donation-note xtn27-direct-note">Kiểm tra đúng tên người nhận trước khi chuyển khoản. Sinh viên muốn được ghi nhận đóng góp có thể tạo mã riêng ở mục Tình nguyện viên online.</p>
+    </div>
+  )
+}
+
+export default function Donation2027({ letter }: { letter: ReactNode }) {
+  const section = useRef<HTMLElement>(null)
+  const sectionInView = useInView(section, { margin: "0px 0px -120px 0px" })
   const reducedMotion = useReducedMotion()
   const [availability, setAvailability] = useState<Availability>({ phase: "loading" })
   const [attempt, setAttempt] = useState(0)
   const [receipt, setReceipt] = useState<Donation2027Receipt | null>(null)
+
+  useEffect(() => {
+    const landing = section.current?.closest("[data-xtn27-motion-root]")
+    if (!landing || !sectionInView) return
+    landing.setAttribute("data-xtn27-donation-in-view", "")
+    return () => landing.removeAttribute("data-xtn27-donation-in-view")
+  }, [sectionInView])
 
   useEffect(() => {
     const controller = new AbortController()
@@ -363,47 +406,64 @@ export default function Donation2027() {
   }, [attempt])
 
   return (
-    <section id="ung-ho" className="xtn27-donation" aria-labelledby="xtn27-donation-title" tabIndex={-1} data-xtn27-art-stop>
-      <div className="xtn27-donation-inner">
-        <div className="xtn27-donation-intro" data-xtn27-reveal>
-          <Heart size={28} strokeWidth={1.5} aria-hidden="true" />
-          <h2 id="xtn27-donation-title">Ủng hộ bằng tiền</h2>
-          <p>Khi kênh VietQR mở, bạn có thể chuyển khoản trực tiếp cho chiến dịch. Giữ mã tra cứu riêng để kiểm tra sau khi ban tổ chức đối soát.</p>
-          <a className="xtn27-text-link" href="#sao-ke">Xem sao kê 2027 <ArrowUpRight size={17} aria-hidden="true" /></a>
+    <section ref={section} id="ung-ho" className="xtn27-donation xtn27-donation--feature" aria-labelledby="xtn27-donation-title" tabIndex={-1} data-xtn27-art-stop>
+      {campaign2027Artwork.landscape && (
+        <div className="xtn27-donation-landscape" aria-hidden="true">
+          <Image src={campaign2027Artwork.landscape} alt="" fill sizes="100vw" />
         </div>
+      )}
+      {campaign2027Artwork.foliage && (
+        <div className="xtn27-donation-foliage" aria-hidden="true">
+          <Image src={campaign2027Artwork.foliage} alt="" fill sizes="(max-width: 760px) 30vw, 260px" />
+        </div>
+      )}
+      <div className="xtn27-donation-inner">
+        {letter}
 
-        <div className="xtn27-donation-card" data-xtn27-reveal="fade">
-          <AnimatePresence initial={false} mode="wait">
-            <motion.div
-              key={receipt ? "receipt" : "entry"}
-              className="xtn27-donation-stage"
-              initial={reducedMotion ? false : { opacity: .65, y: 6 }}
-              animate={{ opacity: 1, y: 0 }}
-              exit={reducedMotion ? undefined : { opacity: .65, y: -4 }}
-              transition={{ duration: reducedMotion ? 0 : .18, ease: [.22, 1, .36, 1] }}
-            >
-              {receipt ? <ReceiptView receipt={receipt} onNewDonation={() => setReceipt(null)} /> : (
-                <>
-                  {availability.phase === "loading" && <p className="xtn27-donation-note" role="status">Đang kiểm tra kênh VietQR 2027…</p>}
-                  {availability.phase === "error" && (
-                    <div className="xtn27-donation-closed">
-                      <p role="alert">Chưa thể kết nối kênh VietQR 2027.</p>
-                      <Button type="button" variant="outline" onClick={() => { setAvailability({ phase: "loading" }); setAttempt(current => current + 1) }}>Thử lại<ArrowUpRight aria-hidden="true" /></Button>
-                    </div>
-                  )}
-                  {availability.phase === "ready" && (availability.config.enabled ? (
-                    <DonationForm minAmount={availability.config.minAmount} onReceipt={setReceipt} />
-                  ) : (
-                    <div className="xtn27-donation-closed">
-                      <h3>Kênh ủng hộ 2027 chưa mở</h3>
-                      <p className="xtn27-donation-note">Ban tổ chức sẽ mở VietQR sau khi xác minh thông tin nhận ủng hộ.</p>
-                    </div>
-                  ))}
-                  <DonationLookup />
-                </>
-              )}
-            </motion.div>
-          </AnimatePresence>
+        <div className="xtn27-donation-card xtn27-donation-panel" id="chuyen-khoan-2027" tabIndex={-1}>
+          {availability.phase === "loading" && <p className="xtn27-donation-note" role="status">Đang kiểm tra kênh VietQR 2027…</p>}
+          {availability.phase === "error" && (
+            <div className="xtn27-donation-closed">
+              <p role="alert">Chưa thể kết nối kênh VietQR 2027.</p>
+              <Button type="button" variant="outline" onClick={() => { setAvailability({ phase: "loading" }); setAttempt(current => current + 1) }}>Thử lại<ArrowUpRight aria-hidden="true" /></Button>
+            </div>
+          )}
+          {availability.phase === "ready" && (availability.config.enabled ? (
+            <>
+              <DirectDonation />
+              <details className="xtn27-donation-online" id="tinh-nguyen-vien-online">
+                <summary>
+                  <GraduationCap size={22} aria-hidden="true" />
+                  <span>Tình nguyện viên online</span>
+                  <ChevronDown size={18} aria-hidden="true" />
+                </summary>
+                <div className="xtn27-donation-online-body">
+                  <p>Sinh viên hệ chính quy của Trường Đại học Bách khoa, Đại học Đà Nẵng có thể đăng ký ngay tại đây. Mã VietQR riêng sẽ có sẵn nội dung theo mẫu <code>MSSV_Lop_HoTen_UngHoXTN2027</code>.</p>
+                  <p>Giữ mã tra cứu sau khi chuyển khoản. Ban tổ chức đối chiếu giao dịch và trình Ban Thường vụ Đoàn trường thẩm định, công nhận điểm phục vụ cộng đồng (PVCĐ).</p>
+                  <AnimatePresence initial={false} mode="wait">
+                    <motion.div
+                      key={receipt ? "receipt" : "entry"}
+                      className="xtn27-donation-stage"
+                      initial={reducedMotion ? false : { opacity: .65, y: 6 }}
+                      animate={{ opacity: 1, y: 0 }}
+                      exit={reducedMotion ? undefined : { opacity: .65, y: -4 }}
+                      transition={{ duration: reducedMotion ? 0 : .18, ease: [.22, 1, .36, 1] }}
+                    >
+                      {receipt
+                        ? <ReceiptView receipt={receipt} onNewDonation={() => setReceipt(null)} />
+                        : <DonationForm minAmount={availability.config.minAmount} onReceipt={setReceipt} />}
+                    </motion.div>
+                  </AnimatePresence>
+                </div>
+              </details>
+            </>
+          ) : (
+            <div className="xtn27-donation-closed">
+              <h3>Kênh ủng hộ 2027 chưa mở</h3>
+              <p className="xtn27-donation-note">Ban tổ chức sẽ mở VietQR sau khi xác minh thông tin nhận ủng hộ.</p>
+            </div>
+          ))}
+          <DonationLookup />
         </div>
       </div>
     </section>

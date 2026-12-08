@@ -179,7 +179,7 @@ test("the fixed donation shortcut stays visible while reading the landing page",
 
   await shortcut.press("Enter")
   await expect(page).toHaveURL("/#ung-ho")
-  await expect(page.getByRole("heading", { name: "Ủng hộ bằng tiền" })).toBeInViewport()
+  await expect(page.getByRole("heading", { name: "Gửi chút nắng về Nam Trà My" })).toBeInViewport()
 })
 
 test.describe("before hydration", () => {

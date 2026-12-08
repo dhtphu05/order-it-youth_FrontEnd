@@ -5,6 +5,7 @@ import { ArrowDown, ArrowUpRight, CalendarDays, Heart, MapPin } from "lucide-rea
 import { recap, type RecapPhoto } from "@/lib/recap-2026"
 import Donation2027 from "@/components/campaign-2027/donation"
 import CampaignDonationDemo from "@/components/campaign-2027/donation-demo"
+import CampaignDonationLetter from "@/components/campaign-2027/donation-letter"
 import { campaign2027Demo, campaign2027DonationsVisible } from "@/components/campaign-2027/demo-config"
 import { campaign2027, campaign2027Artwork } from "@/components/campaign-2027/content"
 import CampaignOrganizers, { CampaignOrganizerCredit } from "@/components/campaign-2027/organizers"
@@ -236,7 +237,7 @@ export default function Campaign2027Page() {
         <CampaignRoute />
         {campaign2027DonationsVisible && (
           <>
-            {campaign2027Demo ? <CampaignDonationDemo /> : <Donation2027 />}
+            {campaign2027Demo ? <CampaignDonationDemo /> : <Donation2027 letter={<CampaignDonationLetter />} />}
             <CampaignDonationLedger demo={campaign2027Demo} />
           </>
         )}

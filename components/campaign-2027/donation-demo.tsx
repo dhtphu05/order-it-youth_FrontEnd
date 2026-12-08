@@ -35,7 +35,7 @@ export default function CampaignDonationDemo() {
         <div className="xtn27-donation-intro" data-xtn27-reveal>
           <Heart size={28} strokeWidth={1.5} aria-hidden="true" />
           <p className="xtn27-donation-demo-tag">Bản minh họa</p>
-          <h2 id="xtn27-donation-title">Ủng hộ bằng tiền</h2>
+          <h2 id="xtn27-donation-title">Gửi chút nắng về Nam Trà My</h2>
           <p>Chọn một mức ủng hộ để xem trước cách hiển thị VietQR và trạng thái xác nhận. Toàn bộ thao tác chỉ diễn ra trên bản xem thử.</p>
           <a className="xtn27-text-link" href="#sao-ke">Xem sao kê mẫu <ArrowUpRight size={17} aria-hidden="true" /></a>
         </div>

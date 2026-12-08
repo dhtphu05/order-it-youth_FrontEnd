@@ -18,6 +18,8 @@ The `#khoanh-khac` gallery uses the existing A Lưới archive and its photo cap
 
 The 2027 landing shows the VietQR donation section at `/#ung-ho` and the public ledger at `/#sao-ke`. The form opens when the API config returns `enabled: true`. Set `CAMPAIGN_2027_SHOW_DONATIONS=0` and rebuild to hide both sections and their navigation links.
 
+When the API enables donations, the open letter shows a static transfer QR with no preset amount. It uses the organizer's published receiving account and the memo `UngHoXTN2027`. Update the static PNG and the displayed recipient details together if the receiving account changes. The online volunteering disclosure uses individually issued VietQR codes and private lookup codes for reconciliation and student credit review. The website's ledger shows confirmed receipts created through that individual QR flow.
+
 The 2027 section uses `https://api-xtn.lcdkhoacntt-dut.page` by default. Set `NEXT_PUBLIC_CAMPAIGN_2027_API_BASE_URL` to use a different backend origin for testing. Include the public site origin `https://tinhnguyen.lcdkhoacntt-dut.page` and any preview or admin origins in use in the backend's `CORS_ORIGINS`. Keep the existing entries when updating the list.
 
 The separate campaign module lives in the sibling `order-it-youth-api` repository. The manual reconciliation page lives at `/admin/campaigns/2027/donations` in `Order_IT_Youth_ADMIN`. It uses the existing administrator sign-in.

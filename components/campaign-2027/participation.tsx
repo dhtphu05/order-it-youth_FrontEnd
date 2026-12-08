@@ -1,7 +1,7 @@
 import Image from "next/image"
 import { ArrowUpRight, Minus, Plus } from "lucide-react"
 import { campaign2027, campaign2027Artwork } from "./content"
-import { campaign2027DonationsVisible } from "./demo-config"
+import { campaign2027Demo, campaign2027DonationsVisible } from "./demo-config"
 
 const { dateLabel, location } = campaign2027.schedule
 
@@ -30,13 +30,15 @@ const questions = [
   },
   {
     question: "Mình có thể ủng hộ theo cách nào?",
-    answer: campaign2027DonationsVisible
-      ? "Khi kênh chính thức mở, bạn có thể tạo mã VietQR ngay ở mục Ủng hộ 2027. Ban tổ chức sẽ công bố hướng dẫn nhận hiện vật nếu có đợt tiếp nhận."
-      : "Bạn có thể chọn sản phẩm ở gian hàng gây quỹ và đặt đơn qua biểu mẫu của chiến dịch.",
+    answer: !campaign2027DonationsVisible
+      ? "Bạn có thể chọn sản phẩm ở gian hàng gây quỹ và đặt đơn qua biểu mẫu của chiến dịch."
+      : campaign2027Demo
+        ? "Mục Ủng hộ 2027 có mã VietQR mẫu để xem trước cách hiển thị."
+        : "Bạn có thể quét mã VietQR tại mục Ủng hộ 2027 và tự nhập số tiền muốn góp. Nếu là sinh viên muốn được ghi nhận đóng góp, hãy mở mục Tình nguyện viên online để tạo mã chuyển khoản riêng.",
   },
-  ...(campaign2027DonationsVisible ? [{
+  ...(campaign2027DonationsVisible && !campaign2027Demo ? [{
     question: "Mình kiểm tra khoản ủng hộ bằng cách nào?",
-    answer: "Hãy lưu mã tra cứu riêng khi tạo khoản ủng hộ. Bạn có thể dùng mã đó ở mục Ủng hộ 2027 để xem trạng thái đối soát.",
+    answer: "Nếu bạn đã tạo mã VietQR riêng, hãy giữ mã tra cứu mà trang hiển thị sau khi tạo. Dùng mã này ở mục Ủng hộ 2027 để xem trạng thái đối soát.",
   }] : []),
 ] as const
 

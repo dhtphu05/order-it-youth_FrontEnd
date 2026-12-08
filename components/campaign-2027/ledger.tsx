@@ -80,6 +80,7 @@ function LedgerTable({ ledger, demo }: { ledger: Donation2027Ledger; demo: boole
 }
 
 export default function CampaignDonationLedger({ demo = false }: { demo?: boolean }) {
+  const { cloud, ribbon } = campaign2027Artwork
   const section = useRef<HTMLElement>(null)
   const [shouldLoad, setShouldLoad] = useState(false)
   const [query, setQuery] = useState({ page: 1, attempt: 0 })
@@ -131,11 +132,6 @@ export default function CampaignDonationLedger({ demo = false }: { demo?: boolea
       data-xtn27-art-stop="compact"
       ref={section}
     >
-      {campaign2027Artwork.ribbon && (
-        <div className="xtn27-ledger-art" aria-hidden="true">
-          <Image src={campaign2027Artwork.ribbon} alt="" fill sizes="(max-width: 760px) 65vw, 500px" />
-        </div>
-      )}
       <div className="xtn27-shell xtn27-ledger-inner">
         <div className="xtn27-ledger-intro" data-xtn27-reveal>
           <div className="xtn27-ledger-heading">
@@ -143,9 +139,25 @@ export default function CampaignDonationLedger({ demo = false }: { demo?: boolea
             <h2 className="xtn27-section-title" id="xtn27-ledger-title">{demo ? "Sao kê mẫu" : "Sao kê ủng hộ"}</h2>
             <p>{demo
               ? "Ngày và số tiền dưới đây là dữ liệu minh họa. Tên người ủng hộ hiển thị ẩn danh."
-              : "Các khoản ủng hộ VietQR đã được ban tổ chức xác nhận. Tên người ủng hộ được giữ riêng tư."}</p>
+              : "Sao kê hiển thị các khoản có mã VietQR riêng đã được ban tổ chức xác nhận. Tên người ủng hộ được giữ riêng tư."}</p>
+            <a className="xtn27-text-link xtn27-ledger-link" href="#ung-ho">
+              Ủng hộ 2027 <ArrowUpRight aria-hidden="true" size={16} />
+            </a>
           </div>
-          <a className="xtn27-text-link" href="#ung-ho">Ủng hộ 2027 <ArrowUpRight aria-hidden="true" size={16} /></a>
+          {(cloud || ribbon) && (
+            <div className="xtn27-ledger-art" aria-hidden="true">
+              {cloud && (
+                <div className="xtn27-ledger-cloud">
+                  <Image src={cloud} alt="" fill sizes="(max-width: 700px) 53vw, 350px" />
+                </div>
+              )}
+              {ribbon && (
+                <div className="xtn27-ledger-ribbon">
+                  <Image src={ribbon} alt="" fill sizes="(max-width: 700px) 77vw, 52vw" />
+                </div>
+              )}
+            </div>
+          )}
         </div>
 
         <div className="xtn27-ledger-panel" data-xtn27-reveal="fade">
@@ -166,7 +178,7 @@ export default function CampaignDonationLedger({ demo = false }: { demo?: boolea
             {ledger && (ledger.data.length > 0
               ? <LedgerTable ledger={ledger} demo={demo} />
               : <p className="xtn27-ledger-message">{ledger.meta.total === 0
-                ? "Chưa có khoản ủng hộ được xác nhận."
+                ? "Chưa có khoản ủng hộ qua mã VietQR riêng được xác nhận."
                 : "Trang này chưa có khoản ủng hộ."}</p>)}
           </div>
 

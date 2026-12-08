@@ -2,53 +2,93 @@
   position: relative;
   isolation: isolate;
   overflow: clip;
-  background: linear-gradient(var(--xtn27-paper), #f9e7cc 42%, var(--xtn27-paper));
-  padding-block: clamp(2.8rem, 5.8vw, 5.25rem) clamp(3.5rem, 7vw, 6.5rem);
-  color: var(--xtn27-ink);
+  background:
+    radial-gradient(ellipse at 93% 10%, #b76142, #b7614200 55%),
+    linear-gradient(135deg, #632b20 4%, #7d3827 58%, #8e4531);
+  padding-block: clamp(3.2rem, 7.5vw, 7.5rem);
+  color: #fff4df;
 }
 
 .xtn27-ledger-art {
-  position: absolute;
-  z-index: -1;
-  inset-block-start: clamp(1.5rem, 4vw, 3.5rem);
-  inset-inline-end: -6vw;
-  width: min(42rem, 58vw);
-  aspect-ratio: 3.25;
-  opacity: .23;
-  transform: rotate(-9deg);
-  mask-image: linear-gradient(to right, transparent, #000 28%);
+  position: relative;
+  min-height: clamp(10rem, 18vw, 17rem);
   pointer-events: none;
 }
 
 .xtn27-ledger-art img { object-fit: contain; }
 
+.xtn27-ledger-cloud,
+.xtn27-ledger-ribbon {
+  position: absolute;
+}
+
+.xtn27-ledger-cloud {
+  inset: auto 0 0 auto;
+  width: min(61%, 22rem);
+  aspect-ratio: 2.48;
+  opacity: .86;
+}
+
+.xtn27-ledger-ribbon {
+  inset: 6% -13% auto auto;
+  width: min(113%, 45rem);
+  aspect-ratio: 3.25;
+  transform: rotate(-9deg);
+  filter: drop-shadow(0 .6rem 1rem #4b1e1959);
+}
+
 .xtn27-ledger-inner {
   display: grid;
-  gap: clamp(1.15rem, 2.5vw, 2rem);
+  gap: clamp(1.65rem, 3.4vw, 3.4rem);
 }
 
 .xtn27-ledger-intro {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: flex-end;
-  justify-content: space-between;
-  gap: .6rem 2rem;
+  display: grid;
+  grid-template-columns: minmax(0, 1.04fr) minmax(0, .96fr);
+  align-items: center;
+  gap: clamp(1rem, 3vw, 3rem);
 }
 
 .xtn27-ledger-heading {
   display: grid;
   min-width: 0;
-  gap: .65rem;
+  justify-items: start;
+  gap: clamp(.75rem, 1.4vw, 1.15rem);
 }
 
-.xtn27-ledger-heading h2 { margin: 0; }
+.xtn27-ledger-heading h2 {
+  margin: 0;
+  font-family: var(--font-recap-display, Georgia), Georgia, serif;
+  font-size: clamp(2.65rem, 5.85vw, 5.8rem);
+  font-style: italic;
+  font-weight: 580;
+  line-height: 1.04;
+  letter-spacing: -.07em;
+  text-wrap: balance;
+}
 
 .xtn27-ledger-heading p {
-  max-width: 54ch;
+  max-width: 48ch;
   margin: 0;
-  color: #48413a;
+  color: #fff0da;
   line-height: 1.65;
 }
+
+.xtn27-ledger-heading .xtn27-ledger-link {
+  min-height: 44px;
+  padding-inline: .8rem;
+  border: 1px solid #ffebba73;
+  border-radius: 999px;
+  color: #fff4d3;
+  text-decoration: none;
+}
+
+.xtn27-ledger-heading .xtn27-ledger-link:hover {
+  border-color: #ffe6a0;
+  background: #fae0a624;
+}
+
+.xtn27-ledger-heading .xtn27-ledger-link:focus-visible { outline-color: #ffdf8f; }
 
 .xtn27-ledger-demo-label {
   justify-self: start;
@@ -65,19 +105,20 @@
   min-width: 0;
   min-height: 10rem;
   overflow: clip;
-  border: 1px solid #d9bf9c;
-  border-radius: clamp(.8rem, 1.8vw, 1.3rem);
+  border: 1px solid #efd2a6;
+  border-radius: clamp(.95rem, 2.2vw, 1.7rem);
   background: #fffdf5;
-  box-shadow: 0 1.4rem 2.8rem -2rem #79452f73;
+  color: var(--xtn27-ink);
+  box-shadow: 0 1.4rem 3rem -1.4rem #431d19ad;
 }
 
 .xtn27-ledger-totals {
   display: grid;
   grid-template-columns: repeat(2, minmax(0, 1fr));
   margin: 0;
-  padding: clamp(.85rem, 2vw, 1.5rem) clamp(.8rem, 2.5vw, 2rem);
-  border-bottom: 1px solid #d9bf9c;
-  background: linear-gradient(110deg, #fae1bf, #fcf0d9);
+  padding: clamp(.95rem, 2.35vw, 1.9rem) clamp(.8rem, 2.75vw, 2.4rem);
+  border-bottom: 1px solid #e6c49b;
+  background: linear-gradient(110deg, #f5d39e, #fff2d9);
   color: var(--xtn27-rust);
 }
 
@@ -185,15 +226,14 @@
 
 .xtn27-ledger-error [role="alert"] { color: var(--xtn27-rust); }
 
-@media (max-width: 480px) {
-  .xtn27-ledger-art {
-    inset-block-start: 1.8rem;
-    inset-inline-end: -17vw;
-    width: 82vw;
-    opacity: .13;
-  }
+@media (max-width: 700px) {
+  .xtn27-ledger-intro { grid-template-columns: minmax(0, 1fr); }
+  .xtn27-ledger-art { min-height: clamp(5.7rem, 25vw, 9rem); }
+  .xtn27-ledger-cloud { width: min(57%, 16rem); }
+  .xtn27-ledger-ribbon { width: min(82vw, 30rem); inset: 0 -8% auto auto; }
+}
 
-  .xtn27-ledger-intro { gap: .2rem; }
+@media (max-width: 480px) {
   .xtn27-ledger-table th:first-child { width: 33%; }
   .xtn27-ledger-table :is(th, td):last-child { width: 33%; }
   .xtn27-ledger-table :is(th, td) { padding: .44rem .45rem; }
