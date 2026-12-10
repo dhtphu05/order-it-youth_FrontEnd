@@ -80,7 +80,7 @@ function LedgerTable({ ledger, demo }: { ledger: Donation2027Ledger; demo: boole
 }
 
 export default function CampaignDonationLedger({ demo = false }: { demo?: boolean }) {
-  const { cloud, ribbon } = campaign2027Artwork
+  const { landscape } = campaign2027Artwork
   const section = useRef<HTMLElement>(null)
   const [shouldLoad, setShouldLoad] = useState(false)
   const [query, setQuery] = useState({ page: 1, attempt: 0 })
@@ -132,6 +132,11 @@ export default function CampaignDonationLedger({ demo = false }: { demo?: boolea
       data-xtn27-art-stop="compact"
       ref={section}
     >
+      {landscape && (
+        <div className="xtn27-ledger-art" aria-hidden="true">
+          <Image src={landscape} alt="" fill sizes="(max-width: 700px) 86vw, 59vw" />
+        </div>
+      )}
       <div className="xtn27-shell xtn27-ledger-inner">
         <div className="xtn27-ledger-intro" data-xtn27-reveal>
           <div className="xtn27-ledger-heading">
@@ -144,20 +149,6 @@ export default function CampaignDonationLedger({ demo = false }: { demo?: boolea
               Ủng hộ 2027 <ArrowUpRight aria-hidden="true" size={16} />
             </a>
           </div>
-          {(cloud || ribbon) && (
-            <div className="xtn27-ledger-art" aria-hidden="true">
-              {cloud && (
-                <div className="xtn27-ledger-cloud">
-                  <Image src={cloud} alt="" fill sizes="(max-width: 700px) 53vw, 350px" />
-                </div>
-              )}
-              {ribbon && (
-                <div className="xtn27-ledger-ribbon">
-                  <Image src={ribbon} alt="" fill sizes="(max-width: 700px) 77vw, 52vw" />
-                </div>
-              )}
-            </div>
-          )}
         </div>
 
         <div className="xtn27-ledger-panel" data-xtn27-reveal="fade">

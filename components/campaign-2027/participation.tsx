@@ -34,7 +34,7 @@ const questions = [
       ? "Bạn có thể chọn sản phẩm ở gian hàng gây quỹ và đặt đơn qua biểu mẫu của chiến dịch."
       : campaign2027Demo
         ? "Mục Ủng hộ 2027 có mã VietQR mẫu để xem trước cách hiển thị."
-        : "Bạn có thể quét mã VietQR tại mục Ủng hộ 2027 và tự nhập số tiền muốn góp. Nếu là sinh viên muốn được ghi nhận đóng góp, hãy mở mục Tình nguyện viên online để tạo mã chuyển khoản riêng.",
+        : "Quý vị có thể gửi ủng hộ tùy tâm qua mã VietQR tại mục Ủng hộ 2027. Sinh viên cần ghi nhận để làm giấy chứng nhận Tình nguyện viên online hãy tạo mã VietQR riêng và chuyển khoản qua mã đó.",
   },
   ...(campaign2027DonationsVisible && !campaign2027Demo ? [{
     question: "Mình kiểm tra khoản ủng hộ bằng cách nào?",

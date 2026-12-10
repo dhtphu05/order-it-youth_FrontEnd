@@ -1,80 +1,67 @@
 import { ArrowDown, ArrowUpRight } from "lucide-react"
 import Image from "next/image"
-import { recap } from "@/lib/recap-2026"
 import { campaign2027, campaign2027Artwork } from "./content"
-import DonationLetterVisual from "./donation-letter-visual"
 import "./donation-letter.css"
 
-const archivePhoto = recap.chapters[1].image
-
 export default function CampaignDonationLetter() {
+  const { landscape, foliage } = campaign2027Artwork
+
   return (
     <article className="xtn27-donation-intro xtn27-letter">
-      <div className="xtn27-letter-copy">
-        <div className="xtn27-letter-heading">
-          <Image src={campaign2027.campaignMark} alt={`Logo ${campaign2027.name}`} width={60} height={60} />
-          <p>Thư ngỏ từ ban tổ chức</p>
+      <header className="xtn27-letter-heading">
+        <Image src={campaign2027.campaignMark} alt={`Logo ${campaign2027.name}`} width={64} height={64} />
+        <div>
+          <p>Thư ngỏ từ Liên chi Đoàn</p>
+          <h2 className="xtn27-letter-title" id="xtn27-donation-title">Gửi chút nắng về Nam Trà My</h2>
         </div>
-        <h2 className="xtn27-letter-title" id="xtn27-donation-title">
-          <span>Gửi chút nắng</span>{" "}<em>về Nam Trà My</em>
-        </h2>
-        <p className="xtn27-letter-date">
-          {campaign2027.schedule.dateLabel} <span aria-hidden="true">·</span> {campaign2027.schedule.location}
-        </p>
-        <div className="xtn27-letter-actions">
-          <a className="xtn27-letter-cta" href="#chuyen-khoan-2027">
-            Quét mã ủng hộ <ArrowDown size={17} aria-hidden="true" />
-          </a>
-          <a className="xtn27-text-link" href="#sao-ke">
-            Xem sao kê 2027 <ArrowUpRight size={17} aria-hidden="true" />
-          </a>
-        </div>
-      </div>
-      <DonationLetterVisual
-        backdrop={(
-          <Image
-            className="xtn27-letter-canvas"
-            src="/media/campaign-2027/donation/thu-ngo-canvas-v2.webp"
-            alt=""
-            fill
-            sizes="(max-width: 860px) 88vw, (max-width: 1180px) 46vw, 560px"
-          />
-        )}
-        ribbon={campaign2027Artwork.ribbon && <Image src={campaign2027Artwork.ribbon} alt="" fill sizes="(max-width: 860px) 53vw, 320px" />}
-        photo={(
-          <>
-            <div className="xtn27-letter-photo-image">
-              <Image
-                src={archivePhoto.src}
-                alt={archivePhoto.alt}
-                fill
-                sizes="(max-width: 860px) 36vw, 240px"
-                placeholder="blur"
-                blurDataURL={archivePhoto.blurDataURL}
-                style={{ objectPosition: archivePhoto.focalPoint }}
-              />
-            </div>
-            <figcaption>Ảnh tư liệu · {recap.location}, {recap.year}</figcaption>
-          </>
-        )}
-      />
+      </header>
       <div className="xtn27-letter-message">
-        <p className="xtn27-letter-greeting">Kính gửi quý nhà hảo tâm, quý thầy cô, anh chị cựu sinh viên và các bạn sinh viên,</p>
+        <p className="xtn27-letter-greeting">Kính gửi quý thầy cô, quý nhà hảo tâm, các anh chị cựu sinh viên và các bạn sinh viên,</p>
         <p>
-          Những ngày cận Tết, đội tình nguyện {campaign2027.name} sẽ đến Nam Trà My để thăm hỏi bà con,
-          trao quà cho các em và cùng địa phương thực hiện các hoạt động cộng đồng.
+          Trong hai ngày <strong>{campaign2027.schedule.dateLabel}</strong>, {campaign2027.organizer} sẽ tổ chức
+          chiến dịch Xuân Tình Nguyện 2027 <strong>“{campaign2027.name}”</strong> tại
+          {" "}<strong>{campaign2027.schedule.location}</strong>. Chúng em mong được đến thăm bà con, trao quà Tết
+          cho các em nhỏ và cùng địa phương thực hiện các hoạt động cộng đồng.
         </p>
         <p>
-          Ban tổ chức trân trọng mời quý vị và các bạn góp sức theo điều kiện của mình. Mỗi phần đóng góp giúp
-          đội chuẩn bị thêm quà Tết, vật tư cho công trình và những buổi sinh hoạt cùng các em. Cảm ơn quý vị
-          và các bạn đã tin tưởng đội tình nguyện và dành sự quan tâm cho bà con Nam Trà My.
+          Để chuẩn bị cho chuyến đi, chúng em mở gian hàng gây quỹ với các món bánh và quà lưu niệm.
+          Chúng em kính mời quý vị và các bạn ghé gian hàng hoặc gửi ủng hộ tùy tâm. Mỗi phần đóng góp
+          sẽ giúp chúng em chuẩn bị thêm quà Tết và vật tư cho các hoạt động tại địa phương.
         </p>
-        <p className="xtn27-letter-signoff">
-          Trân trọng,<br />
-          <strong>Ban tổ chức {campaign2027.name}</strong><br />
-          {campaign2027.organizer}
+        <p>
+          Chúng em chân thành cảm ơn quý vị và các bạn đã tin tưởng và đồng hành cùng chiến dịch.
         </p>
       </div>
+      <footer className="xtn27-letter-footer">
+        <div className="xtn27-letter-closing">
+          <p className="xtn27-letter-signoff">
+            Trân trọng,<br />
+            <strong>{campaign2027.organizer}</strong><br />
+            {campaign2027.university}
+          </p>
+          <div className="xtn27-letter-actions">
+            <a className="xtn27-letter-cta" href="#chuyen-khoan-2027">
+              Ủng hộ chuyến đi <ArrowDown size={17} aria-hidden="true" />
+            </a>
+            <a className="xtn27-text-link" href="#gian-hang">
+              Ghé gian hàng <ArrowUpRight size={16} aria-hidden="true" />
+            </a>
+            <a className="xtn27-text-link" href="#sao-ke">
+              Xem sao kê 2027 <ArrowUpRight size={16} aria-hidden="true" />
+            </a>
+          </div>
+        </div>
+        {landscape && (
+          <div className="xtn27-letter-art" aria-hidden="true">
+            <Image className="xtn27-letter-landscape" src={landscape} alt="" fill sizes="(max-width: 700px) 88vw, 40vw" />
+            {foliage && (
+              <div className="xtn27-letter-foliage">
+                <Image src={foliage} alt="" fill sizes="(max-width: 700px) 20vw, 175px" />
+              </div>
+            )}
+          </div>
+        )}
+      </footer>
     </article>
   )
 }

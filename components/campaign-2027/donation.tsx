@@ -1,7 +1,7 @@
 "use client"
 
 import Image from "next/image"
-import { ArrowUpRight, ChevronDown, CircleCheck, Clipboard, Download, GraduationCap, QrCode, RefreshCw } from "lucide-react"
+import { ArrowRight, ArrowUpRight, ChevronDown, CircleCheck, Clipboard, Copy, Download, GraduationCap, QrCode, RefreshCw } from "lucide-react"
 import { AnimatePresence, motion, useInView, useReducedMotion } from "motion/react"
 import { type FormEvent, type ReactNode, useEffect, useRef, useState } from "react"
 
@@ -32,7 +32,8 @@ const formatMoney = new Intl.NumberFormat("vi-VN", {
   maximumFractionDigits: 0,
 }).format
 
-const suggestedAmounts = [50_000, 100_000, 200_000]
+const formatAmount = new Intl.NumberFormat("vi-VN", { useGrouping: "always" }).format
+const suggestedAmounts = [30_000, 50_000, 100_000, 150_000, 200_000]
 const directTransfer = {
   qr: "/media/campaign-2027/donation/vietqr-ung-ho.png",
   bank: "Techcombank",
@@ -47,6 +48,12 @@ const studentCreditTiers = [
   ["Từ 100.000 đến dưới 120.000", 8],
   ["Từ 120.000", 10],
 ] as const
+
+function parseAmount(input: string) {
+  const value = input.trim()
+  if (!/^(?:\d+|\d{1,3}(?:[. \u00a0\u202f]\d{3})+)$/.test(value)) return NaN
+  return Number(value.replace(/[.\s]/g, ""))
+}
 
 function errorMessage(error: unknown, operation: "create" | "status") {
   const apiError = error instanceof Donation2027ApiError ? error : null
@@ -74,6 +81,7 @@ function DonationForm({ minAmount, onReceipt }: {
   const [errors, setErrors] = useState<FieldErrors>({})
   const [requestError, setRequestError] = useState("")
   const [busy, setBusy] = useState(false)
+  const amount = parseAmount(amountInput)
   const submission = useRef(false)
   // Keep the same key for a retry even if the first response timed out after writing the record.
   const attemptKeys = useRef(new Map<string, string>())
@@ -87,10 +95,9 @@ function DonationForm({ minAmount, onReceipt }: {
     const fullName = String(data.get("fullName") ?? "").trim()
     const studentId = String(data.get("studentId") ?? "").trim()
     const studentClass = String(data.get("studentClass") ?? "").trim()
-    const amount = Number(amountInput.trim())
     const nextErrors: FieldErrors = {}
 
-    if (!/^\d+$/.test(amountInput.trim()) || !Number.isSafeInteger(amount) || amount < minAmount || amount > MAX_DONATION_AMOUNT) {
+    if (!Number.isSafeInteger(amount) || amount < minAmount || amount > MAX_DONATION_AMOUNT) {
       nextErrors.amount = `Nhập số tiền nguyên từ ${formatMoney(minAmount)} đến ${formatMoney(MAX_DONATION_AMOUNT)}.`
     }
     if (donorType === "student") {
@@ -150,12 +157,28 @@ function DonationForm({ minAmount, onReceipt }: {
         <Label htmlFor="xtn27-amount">Số tiền ủng hộ</Label>
         <div className="xtn27-donation-presets" role="group" aria-label="Mức ủng hộ gợi ý">
           {suggestedAmounts.filter(value => value >= minAmount).map(value => (
-            <Button key={value} type="button" variant="outline" aria-pressed={Number(amountInput) === value} disabled={busy} onClick={() => { setAmountInput(String(value)); setErrors(current => ({ ...current, amount: undefined })) }}>
+            <Button key={value} type="button" variant="outline" aria-pressed={amount === value} disabled={busy} onClick={() => { setAmountInput(formatAmount(value)); setErrors(current => ({ ...current, amount: undefined })) }}>
               {formatMoney(value)}
             </Button>
           ))}
         </div>
-        <Input id="xtn27-amount" name="amount" inputMode="numeric" placeholder="Nhập số tiền (VNĐ)" value={amountInput} onChange={event => setAmountInput(event.target.value)} maxLength={10} required disabled={busy} aria-invalid={Boolean(errors.amount)} aria-describedby={errors.amount ? "xtn27-amount-error" : "xtn27-amount-hint"} />
+        <div className="xtn27-donation-amount">
+          <Input
+            id="xtn27-amount"
+            name="amount"
+            inputMode="numeric"
+            placeholder="Nhập số tiền"
+            value={amountInput}
+            onChange={event => setAmountInput(event.target.value)}
+            onBlur={() => { if (Number.isSafeInteger(amount)) setAmountInput(formatAmount(amount)) }}
+            maxLength={13}
+            required
+            disabled={busy}
+            aria-invalid={Boolean(errors.amount)}
+            aria-describedby={errors.amount ? "xtn27-amount-error" : "xtn27-amount-hint"}
+          />
+          <span aria-hidden="true">VNĐ</span>
+        </div>
         {errors.amount
           ? <span id="xtn27-amount-error" className="xtn27-donation-error" role="alert">{errors.amount}</span>
           : <span id="xtn27-amount-hint" className="xtn27-donation-note">Tối thiểu {formatMoney(minAmount)}</span>}
@@ -168,10 +191,10 @@ function DonationForm({ minAmount, onReceipt }: {
             <DonationField name="studentId" label="Mã số sinh viên" error={errors.studentId} required maxLength={20} disabled={busy} />
             <DonationField name="studentClass" label="Lớp" error={errors.studentClass} required maxLength={60} disabled={busy} />
           </div>
-          <p className="xtn27-donation-note">Ban tổ chức dùng thông tin sinh viên để đối soát khoản ủng hộ.</p>
+          <p className="xtn27-donation-note">Vui lòng điền đúng họ tên, mã số sinh viên và lớp để Liên chi Đoàn đối chiếu khi lập danh sách chứng nhận.</p>
           <details className="xtn27-donation-lookup">
             <summary>Mốc quy đổi điểm PVCĐ</summary>
-            <p className="xtn27-donation-note">Mức đóng góp là tự nguyện. Bảng này dùng để ghi nhận phần đóng góp của sinh viên.</p>
+            <p className="xtn27-donation-note">Mức đóng góp là tự nguyện. Điểm phục vụ cộng đồng do Đoàn trường thẩm định và công nhận.</p>
             <table className="xtn27-donation-credits" aria-label="Mốc quy đổi điểm PVCĐ">
               <thead><tr><th scope="col">Mức đóng góp (VNĐ)</th><th scope="col">Điểm PVCĐ</th></tr></thead>
               <tbody>
@@ -276,7 +299,7 @@ function ReceiptView({ receipt, onNewDonation }: { receipt: Donation2027Receipt;
         <div><dt>Số tiền</dt><dd>{formatMoney(payment.amount)}</dd></div>
         <div><dt>Nội dung chuyển khoản</dt><dd>{transferContent}</dd></div>
       </dl>
-      {!confirmed && <p className="xtn27-donation-note">Kiểm tra tên người nhận và giữ nguyên số tiền, nội dung chuyển khoản để ban tổ chức đối soát.</p>}
+      {!confirmed && <p className="xtn27-donation-note">Khi chuyển khoản, vui lòng kiểm tra tên người nhận và giữ nguyên số tiền, nội dung chuyển khoản để chúng em đối soát.</p>}
       <div className="xtn27-donation-actions">
         {!confirmed && (
           <>
@@ -289,7 +312,7 @@ function ReceiptView({ receipt, onNewDonation }: { receipt: Donation2027Receipt;
       {error && <p className="xtn27-donation-error" role="alert">{error}</p>}
       <details className="xtn27-donation-lookup">
         <summary>Lưu mã tra cứu riêng</summary>
-        <p className="xtn27-donation-note">Dùng mã này để kiểm tra trạng thái sau khi rời trang. Hãy giữ mã cho riêng bạn.</p>
+        <p className="xtn27-donation-note">Lưu mã này trước khi rời trang. Sau khi chuyển khoản, bạn có thể dùng mã tại mục Tra cứu khoản ủng hộ đã tạo. Hãy giữ mã cho riêng bạn.</p>
         <Label htmlFor="xtn27-receipt-code">Mã tra cứu riêng</Label>
         <Input id="xtn27-receipt-code" value={lookupCode} readOnly onFocus={event => event.target.select()} />
         <Button type="button" variant="outline" onClick={() => copy(lookupCode, "mã tra cứu")}><Clipboard aria-hidden="true" />Sao chép mã tra cứu</Button>
@@ -354,12 +377,34 @@ type Availability =
   | { phase: "loading" | "error" }
   | { phase: "ready"; config: Donation2027Config }
 
-function DirectDonation() {
+function DirectDonation({ onOpenStudent }: { onOpenStudent: () => void }) {
+  const [copyMessage, setCopyMessage] = useState("")
+
+  async function copyTransfer(value: string, label: string) {
+    try {
+      await navigator.clipboard.writeText(value)
+      setCopyMessage(`Đã sao chép ${label}.`)
+    } catch {
+      setCopyMessage("Bạn có thể chọn và sao chép thông tin chuyển khoản ngay trên trang.")
+    }
+  }
+
   return (
-    <div className="xtn27-direct-donation">
+    <section className="xtn27-direct-donation" aria-labelledby="xtn27-direct-heading">
+      {campaign2027Artwork.ribbon && (
+        <div className="xtn27-direct-art" aria-hidden="true">
+          <Image src={campaign2027Artwork.ribbon} alt="" fill sizes="(max-width: 760px) 45vw, 34rem" />
+        </div>
+      )}
       <div className="xtn27-direct-heading">
-        <h3>Gửi ủng hộ qua VietQR</h3>
-        <p>Quét mã bằng ứng dụng ngân hàng và chọn mức đóng góp phù hợp với bạn.</p>
+        <h3 id="xtn27-direct-heading">Ủng hộ qua VietQR</h3>
+        <p>Quý vị có thể gửi ủng hộ tùy tâm qua mã VietQR này. Chúng em trân trọng cảm ơn quý vị đã góp sức chuẩn bị quà Tết và các hoạt động tại Nam Trà My.</p>
+        <div className="xtn27-direct-student">
+          <p>Sinh viên tham gia chương trình Tình nguyện viên online vui lòng tạo mã riêng trước khi chuyển khoản.</p>
+          <a className="xtn27-text-link" href="#tinh-nguyen-vien-online" onClick={onOpenStudent}>
+            Tạo mã riêng cho sinh viên <ArrowRight size={17} aria-hidden="true" />
+          </a>
+        </div>
       </div>
       <div className="xtn27-donation-payment xtn27-direct-payment">
         <div className="xtn27-direct-qr">
@@ -368,20 +413,38 @@ function DirectDonation() {
             Tải mã QR <Download size={16} aria-hidden="true" />
           </a>
         </div>
-        <dl className="xtn27-donation-transfer">
-          <div><dt>Ngân hàng</dt><dd>{directTransfer.bank}</dd></div>
-          <div><dt>Chủ tài khoản</dt><dd>{directTransfer.recipient}</dd></div>
-          <div><dt>Số tài khoản</dt><dd>{directTransfer.account}</dd></div>
-          <div><dt>Nội dung chuyển khoản</dt><dd>{directTransfer.memo}</dd></div>
-        </dl>
+        <div>
+          <dl className="xtn27-direct-details">
+            <div><dt>Ngân hàng</dt><dd>{directTransfer.bank}</dd></div>
+            <div><dt>Chủ tài khoản</dt><dd>{directTransfer.recipient}</dd></div>
+            <div>
+              <dt>Số tài khoản</dt>
+              <dd>{directTransfer.account}
+                <button type="button" aria-label="Sao chép số tài khoản" onClick={() => copyTransfer(directTransfer.account, "số tài khoản")}>
+                  <Copy size={18} aria-hidden="true" />
+                </button>
+              </dd>
+            </div>
+            <div>
+              <dt>Nội dung chuyển khoản</dt>
+              <dd>{directTransfer.memo}
+                <button type="button" aria-label="Sao chép nội dung ủng hộ trực tiếp" onClick={() => copyTransfer(directTransfer.memo, "nội dung chuyển khoản")}>
+                  <Copy size={18} aria-hidden="true" />
+                </button>
+              </dd>
+            </div>
+          </dl>
+          <p className="xtn27-donation-note" role="status">{copyMessage}</p>
+        </div>
       </div>
-      <p className="xtn27-donation-note xtn27-direct-note">Kiểm tra đúng tên người nhận trước khi chuyển khoản. Sinh viên muốn được ghi nhận đóng góp có thể tạo mã riêng ở mục Tình nguyện viên online.</p>
-    </div>
+      <p className="xtn27-donation-note xtn27-direct-followup">Vui lòng kiểm tra tên người nhận trước khi chuyển khoản.</p>
+    </section>
   )
 }
 
 export default function Donation2027({ letter }: { letter: ReactNode }) {
   const section = useRef<HTMLElement>(null)
+  const studentSection = useRef<HTMLDetailsElement>(null)
   const sectionInView = useInView(section, { margin: "0px 0px -120px 0px" })
   const reducedMotion = useReducedMotion()
   const [availability, setAvailability] = useState<Availability>({ phase: "loading" })
@@ -405,18 +468,19 @@ export default function Donation2027({ letter }: { letter: ReactNode }) {
     return () => controller.abort()
   }, [attempt])
 
+  useEffect(() => {
+    const target = studentSection.current
+    if (!target || window.location.hash !== "#tinh-nguyen-vien-online") return
+    target.open = true
+    target.querySelector("summary")?.scrollIntoView()
+  }, [availability])
+
+  function openStudentDonation() {
+    if (studentSection.current) studentSection.current.open = true
+  }
+
   return (
     <section ref={section} id="ung-ho" className="xtn27-donation xtn27-donation--feature" aria-labelledby="xtn27-donation-title" tabIndex={-1} data-xtn27-art-stop>
-      {campaign2027Artwork.landscape && (
-        <div className="xtn27-donation-landscape" aria-hidden="true">
-          <Image src={campaign2027Artwork.landscape} alt="" fill sizes="100vw" />
-        </div>
-      )}
-      {campaign2027Artwork.foliage && (
-        <div className="xtn27-donation-foliage" aria-hidden="true">
-          <Image src={campaign2027Artwork.foliage} alt="" fill sizes="(max-width: 760px) 30vw, 260px" />
-        </div>
-      )}
       <div className="xtn27-donation-inner">
         {letter}
 
@@ -430,16 +494,31 @@ export default function Donation2027({ letter }: { letter: ReactNode }) {
           )}
           {availability.phase === "ready" && (availability.config.enabled ? (
             <>
-              <DirectDonation />
-              <details className="xtn27-donation-online" id="tinh-nguyen-vien-online">
-                <summary>
+              <DirectDonation onOpenStudent={openStudentDonation} />
+              <details ref={studentSection} className="xtn27-donation-online">
+                <summary id="tinh-nguyen-vien-online">
                   <GraduationCap size={22} aria-hidden="true" />
                   <span>Tình nguyện viên online</span>
                   <ChevronDown size={18} aria-hidden="true" />
                 </summary>
                 <div className="xtn27-donation-online-body">
-                  <p>Sinh viên hệ chính quy của Trường Đại học Bách khoa, Đại học Đà Nẵng có thể đăng ký ngay tại đây. Mã VietQR riêng sẽ có sẵn nội dung theo mẫu <code>MSSV_Lop_HoTen_UngHoXTN2027</code>.</p>
-                  <p>Giữ mã tra cứu sau khi chuyển khoản. Ban tổ chức đối chiếu giao dịch và trình Ban Thường vụ Đoàn trường thẩm định, công nhận điểm phục vụ cộng đồng (PVCĐ).</p>
+                  <div className="xtn27-student-intro">
+                    <h3>Ghi nhận cho sinh viên</h3>
+                    <p>
+                      Để được ghi nhận khi Liên chi Đoàn lập danh sách cấp <strong>giấy chứng nhận Tình nguyện viên online</strong>,
+                      bạn cần chuyển khoản qua mã VietQR riêng được tạo tại đây. Chương trình dành cho sinh viên hệ chính quy
+                      của Trường Đại học Bách khoa, Đại học Đà Nẵng.
+                    </p>
+                    <ol className="xtn27-student-steps">
+                      <li>Chọn <strong>Sinh viên</strong>, điền họ tên, mã số sinh viên, lớp và số tiền ủng hộ rồi chọn <strong>Tạo mã VietQR</strong>.</li>
+                      <li>Dùng ứng dụng ngân hàng quét mã vừa tạo. Kiểm tra tên người nhận và giữ nguyên số tiền, nội dung chuyển khoản.</li>
+                      <li>Lưu mã tra cứu riêng. Dùng mã này tại mục <strong>Tra cứu khoản ủng hộ đã tạo</strong> để kiểm tra trạng thái.</li>
+                    </ol>
+                    <p>
+                      Chúng em đối soát giao dịch vào <strong>19:00 hằng ngày</strong>. Khi thông tin chuyển khoản khớp,
+                      khoản ủng hộ sẽ được xác nhận và xuất hiện trên <a className="xtn27-text-link" href="#sao-ke">sao kê</a>.
+                    </p>
+                  </div>
                   <AnimatePresence initial={false} mode="wait">
                     <motion.div
                       key={receipt ? "receipt" : "entry"}

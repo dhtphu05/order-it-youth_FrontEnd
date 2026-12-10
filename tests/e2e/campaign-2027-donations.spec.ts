@@ -49,6 +49,12 @@ test.beforeEach(async ({ page }) => {
 
 test("the appeal opens with a public transfer QR and keeps student registration optional", async ({ page }) => {
   const attemptedCreates: string[] = []
+  await page.addInitScript(() => {
+    Object.defineProperty(navigator, "clipboard", {
+      configurable: true,
+      value: { writeText: async (value: string) => { document.documentElement.dataset.copiedText = value } },
+    })
+  })
   page.on("request", request => {
     if (new URL(request.url()).pathname === endpoint && request.method() === "POST") {
       attemptedCreates.push(request.method())
@@ -56,11 +62,12 @@ test("the appeal opens with a public transfer QR and keeps student registration 
   })
   await page.goto("/#ung-ho")
   const section = page.locator("#ung-ho")
-  await expect(section.getByText("Thư ngỏ từ ban tổ chức", { exact: true })).toBeVisible()
+  await expect(section.getByText("Thư ngỏ từ Liên chi Đoàn", { exact: true })).toBeVisible()
   await expect(section.getByRole("heading", { name: "Gửi chút nắng về Nam Trà My", exact: true })).toBeVisible()
   await expect(section.getByRole("img", { name: "Logo Dệt Nắng Miền Quế", exact: true })).toBeVisible()
-  await expect(section.getByText(/quý nhà hảo tâm, quý thầy cô, anh chị cựu sinh viên và các bạn sinh viên/i)).toBeVisible()
-  await section.getByRole("link", { name: "Quét mã ủng hộ", exact: true }).click()
+  await expect(section.getByText(/quý thầy cô, quý nhà hảo tâm, các anh chị cựu sinh viên và các bạn sinh viên/i)).toBeVisible()
+  await expect(section.locator(".xtn27-letter-signoff strong")).toHaveText("Liên chi Đoàn Khoa Công nghệ Thông tin")
+  await section.getByRole("link", { name: "Ủng hộ chuyến đi", exact: true }).click()
   await expect(page).toHaveURL(/#chuyen-khoan-2027$/)
   const qr = section.getByRole("img", { name: "Mã VietQR ủng hộ trực tiếp", exact: true })
   await expect(qr).toBeInViewport()
@@ -70,6 +77,8 @@ test("the appeal opens with a public transfer QR and keeps student registration 
   expect(qrSource.searchParams.get("url") ?? qrSource.pathname).toBe("/media/campaign-2027/donation/vietqr-ung-ho.png")
   await expect(section.getByText(/Techcombank/i)).toBeVisible()
   await expect(section.getByText("UngHoXTN2027", { exact: true })).toBeVisible()
+  await section.getByRole("button", { name: "Sao chép nội dung ủng hộ trực tiếp", exact: true }).click()
+  await expect(page.locator("html")).toHaveAttribute("data-copied-text", "UngHoXTN2027")
   await expect(section.getByRole("form", { name: "Tạo khoản ủng hộ 2027" })).toBeHidden()
   await expect(section.getByLabel("Số tiền ủng hộ")).toBeHidden()
   await expect(section.getByRole("button", { name: "Tạo mã VietQR", exact: true })).toBeHidden()
@@ -78,11 +87,30 @@ test("the appeal opens with a public transfer QR and keeps student registration 
   await expect(studentSummary.locator("..")).not.toHaveAttribute("open")
   expect(attemptedCreates).toEqual([])
 
-  await studentSummary.click()
+  await section.getByRole("link", { name: "Tạo mã riêng cho sinh viên", exact: true }).press("Enter")
+  await expect(page).toHaveURL(/#tinh-nguyen-vien-online$/)
+  await expect(studentSummary).toBeFocused()
+  await expect(section.getByRole("heading", { name: "Ghi nhận cho sinh viên", exact: true })).toBeVisible()
+  await expect(section.getByText("giấy chứng nhận Tình nguyện viên online", { exact: true })).toBeVisible()
+  const steps = studentSummary.locator("..").getByRole("list").getByRole("listitem")
+  await expect(steps).toHaveCount(3)
+  await expect(steps.nth(1)).toContainText("quét mã vừa tạo")
+  await expect(steps.nth(2)).toContainText("Lưu mã tra cứu riêng")
+  await expect(section.getByText("19:00 hằng ngày", { exact: true })).toBeVisible()
   await expect(section.getByRole("radio", { name: "Sinh viên", exact: true })).toBeChecked()
   await expect(section.getByLabel("Mã số sinh viên")).toBeVisible()
   await expect(section.getByLabel("Lớp", { exact: true })).toBeVisible()
   await expect(section.getByText("Mốc quy đổi điểm PVCĐ", { exact: true })).toBeVisible()
+  const presets = section.getByRole("group", { name: "Mức ủng hộ gợi ý" }).getByRole("button")
+  await expect(presets).toHaveText(["30.000 ₫", "50.000 ₫", "100.000 ₫", "150.000 ₫", "200.000 ₫"])
+  await presets.last().click()
+  await expect(presets.last()).toHaveAttribute("aria-pressed", "true")
+  const amount = section.getByLabel("Số tiền ủng hộ")
+  await expect(amount).toHaveValue("200.000")
+  await amount.fill("75000")
+  await amount.press("Tab")
+  await expect(amount).toHaveValue("75.000")
+  await expect(presets.last()).toHaveAttribute("aria-pressed", "false")
   await expect(qr).toBeVisible()
   await studentSummary.click()
   await expect(section.getByLabel("Số tiền ủng hộ")).toBeHidden()
@@ -131,7 +159,7 @@ test("student donation retries with the same key and a private code can check co
   await page.goto("/#ung-ho")
   const section = page.locator("#ung-ho")
   await section.getByText("Tình nguyện viên online", { exact: true }).click()
-  await section.getByLabel("Số tiền ủng hộ").fill("50000")
+  await section.getByLabel("Số tiền ủng hộ").fill("50.000")
   await section.getByLabel("Họ và tên", { exact: true }).fill("Sinh Viên Mẫu")
   await section.getByLabel("Mã số sinh viên").fill("TEST2027")
   await section.getByLabel("Lớp", { exact: true }).fill("27T1")
@@ -160,7 +188,7 @@ test("student donation retries with the same key and a private code can check co
 
   await page.reload()
   await expect(section.getByRole("form", { name: "Tạo khoản ủng hộ 2027" })).toBeHidden()
-  await section.getByText("Tra cứu khoản ủng hộ đã tạo", { exact: true }).click()
+  await section.locator("summary").filter({ hasText: /^Tra cứu khoản ủng hộ đã tạo$/ }).click()
   await section.getByLabel("Nhập mã tra cứu riêng").fill(code)
   await section.getByRole("button", { name: "Tra cứu trạng thái" }).click()
   await expect(section.getByText("Đã xác nhận", { exact: true })).toBeVisible()
