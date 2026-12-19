@@ -257,6 +257,15 @@ html:has(.xtn27) {
   text-shadow: 0 1px 12px #fff6e2, 0 0 20px #fff6e2;
 }
 .xtn27-tagline--artwork { width: min(88vw, 36.25rem); max-width: none; }
+.xtn27-hero-details {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  align-items: center;
+  width: 100%;
+  gap: .65rem clamp(.65rem, 1.7vw, 1.25rem);
+  margin-block-start: .85rem;
+}
 .xtn27-hero-schedule {
   display: inline-flex;
   flex-wrap: wrap;
@@ -264,7 +273,6 @@ html:has(.xtn27) {
   align-items: center;
   gap: .3rem .85rem;
   min-height: 2.5rem;
-  margin-block-start: .85rem;
   padding: .35rem .7rem;
   border: 1px solid #7a47252e;
   border-radius: .65rem;

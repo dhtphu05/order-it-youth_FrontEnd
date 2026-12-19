@@ -1,0 +1,52 @@
+.xtn27-countdown {
+  width: min(100%, 18rem);
+  padding: .5rem .6rem .55rem;
+  border: 1px solid #b88d55;
+  border-radius: .75rem;
+  background: #fff8e7;
+  color: var(--xtn27-teal);
+}
+
+.xtn27-countdown-date {
+  margin-bottom: .45rem;
+  color: #713e25;
+  font-size: .76rem;
+  line-height: 1.4;
+}
+
+.xtn27-countdown-date time {
+  font-weight: 750;
+  white-space: nowrap;
+}
+
+.xtn27-countdown-clock {
+  display: grid;
+  align-items: center;
+  min-height: 2.8rem;
+}
+
+.xtn27-countdown-units {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+}
+
+.xtn27-countdown-units > div {
+  display: flex;
+  flex-direction: column-reverse;
+  gap: .2rem;
+}
+
+.xtn27-countdown-units > div + div { border-inline-start: 1px solid #d9be95; }
+.xtn27-countdown-units dt { font-size: .72rem; }
+
+.xtn27-countdown-units dd {
+  font-size: clamp(1.4rem, 4vw, 1.85rem);
+  font-weight: 750;
+  font-variant-numeric: tabular-nums;
+  line-height: 1;
+}
+
+.xtn27-countdown-finished {
+  font-size: .88rem;
+  font-weight: 700;
+}

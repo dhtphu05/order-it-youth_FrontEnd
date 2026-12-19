@@ -7,18 +7,19 @@ export const campaign2027 = {
   schedule: {
     dateLabel: "23–24/01/2027",
     location: "Nam Trà My, Đà Nẵng",
+    departureAt: "2027-01-23T04:00:00+07:00",
   },
   organizerIcon: "/media/campaign-2027/organizer-icon.png",
   campaignMark: "/media/campaign-2027/canva/campaign-mark.webp",
   links: [
     { id: "chien-dich", label: "Chiến dịch" },
+    { id: "ung-ho", label: "Ủng hộ 2027" },
     { id: "gian-hang", label: "Gian hàng" },
     { id: "hoat-dong", label: "Hoạt động" },
     { id: "nhin-lai-2026", label: "Nhìn lại 2026" },
     { id: "khoanh-khac", label: "Khoảnh khắc" },
     { id: "ban-to-chuc", label: "Ban tổ chức" },
     { id: "lo-trinh", label: "Lộ trình" },
-    { id: "ung-ho", label: "Ủng hộ 2027" },
     { id: "sao-ke", label: "Sao kê" },
   ],
 } as const

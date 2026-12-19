@@ -158,13 +158,39 @@ test("the campaign header reaches the shop on the same page", async ({ page }) =
   await shopLink.click()
   await expect(page).toHaveURL("/#gian-hang")
   await expect(page.getByRole("heading", { name: "Gian hàng gây quỹ", level: 2 })).toBeInViewport()
+  await expect(header.locator('.xtn27-desktop-sections a[href="#gian-hang"]')).toHaveAttribute("aria-current", "location")
   await expect(header).toHaveAttribute("data-motion-test", "persistent")
+})
+
+test("a direct shop link stays in view when the preceding VietQR panel loads", async ({ page }) => {
+  test.skip(donationsHidden || process.env.CAMPAIGN_2027_DEMO === "1", "Requires the live VietQR panel.")
+  await page.emulateMedia({ reducedMotion: "reduce" })
+  let releaseConfig!: () => void
+  const pendingConfig = new Promise<void>(resolve => { releaseConfig = resolve })
+  await page.route("**/api/campaigns/2027/donations/config", async route => {
+    await pendingConfig
+    await route.fulfill({ json: { enabled: true, minAmount: 5000 } })
+  })
+
+  const shop = page.getByRole("heading", { name: "Gian hàng gây quỹ", level: 2 })
+  try {
+    await page.goto("/#gian-hang")
+    await expect(shop).toBeInViewport()
+  } finally {
+    releaseConfig()
+  }
+  await expect(page.getByRole("img", { name: "Mã VietQR ủng hộ trực tiếp", exact: true })).toBeVisible()
+  await expect(shop).toBeInViewport()
 })
 
 test("the fixed donation shortcut stays visible while reading the landing page", async ({ page }) => {
   test.skip(donationsHidden, "Requires the build with cash donations enabled.")
   await page.emulateMedia({ reducedMotion: "reduce" })
   await page.goto("/")
+  const openingSections = page.locator("#noi-dung-2027 .xtn27-hero, #chien-dich, #ung-ho, #gian-hang")
+  expect(await openingSections.evaluateAll(sections => sections.map(section => section.id || "hero"))).toEqual([
+    "hero", "chien-dich", "ung-ho", "gian-hang",
+  ])
   const shortcut = page.getByRole("link", { name: "Ủng hộ chiến dịch", exact: true })
   await expect(shortcut).toHaveCSS("position", "fixed")
   for (const width of [390, 1440]) {

@@ -8,6 +8,7 @@ import CampaignDonationDemo from "@/components/campaign-2027/donation-demo"
 import CampaignDonationLetter from "@/components/campaign-2027/donation-letter"
 import { campaign2027Demo, campaign2027DonationsVisible } from "@/components/campaign-2027/demo-config"
 import { campaign2027, campaign2027Artwork } from "@/components/campaign-2027/content"
+import CampaignCountdown from "@/components/campaign-2027/countdown"
 import CampaignOrganizers, { CampaignOrganizerCredit } from "@/components/campaign-2027/organizers"
 import { CampaignQuestions, CampaignRoute } from "@/components/campaign-2027/participation"
 import CampaignProgram from "@/components/campaign-2027/program-section"
@@ -142,10 +143,13 @@ export default function Campaign2027Page() {
               <div className="xtn27-hero-content">
                 <CampaignOrganizerCredit />
                 <HeroTitle />
-                <a className="xtn27-hero-schedule" href="#lo-trinh">
-                  <span><CalendarDays size={16} aria-hidden="true" /> {dateLabel}</span>
-                  <span><MapPin size={16} aria-hidden="true" /> {location}</span>
-                </a>
+                <div className="xtn27-hero-details">
+                  <a className="xtn27-hero-schedule" href="#lo-trinh">
+                    <span><CalendarDays size={16} aria-hidden="true" /> {dateLabel}</span>
+                    <span><MapPin size={16} aria-hidden="true" /> {location}</span>
+                  </a>
+                  <CampaignCountdown />
+                </div>
                 <div className="xtn27-hero-actions">
                   <a href={campaign2027DonationsVisible ? "#ung-ho" : "#gian-hang"} className="xtn27-pill">
                     {campaign2027DonationsVisible ? "Ủng hộ 2027" : "Xem gian hàng"} <ArrowUpRight aria-hidden="true" size={19} />
@@ -189,6 +193,9 @@ export default function Campaign2027Page() {
             </div>
           </section>
         </div>
+        {campaign2027DonationsVisible && (
+          campaign2027Demo ? <CampaignDonationDemo /> : <Donation2027 letter={<CampaignDonationLetter />} />
+        )}
         <CampaignShop />
         <CampaignProgram />
         <section id="nhin-lai-2026" className="xtn27-archive" aria-labelledby="ky-uc-2026" data-xtn27-art-stop>
@@ -235,12 +242,7 @@ export default function Campaign2027Page() {
         <div className="xtn27-scene-bridge" aria-hidden="true" />
         <CampaignOrganizers />
         <CampaignRoute />
-        {campaign2027DonationsVisible && (
-          <>
-            {campaign2027Demo ? <CampaignDonationDemo /> : <Donation2027 letter={<CampaignDonationLetter />} />}
-            <CampaignDonationLedger demo={campaign2027Demo} />
-          </>
-        )}
+        {campaign2027DonationsVisible && <CampaignDonationLedger demo={campaign2027Demo} />}
         <CampaignQuestions />
       </main>
     </CampaignRouteTransition>

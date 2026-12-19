@@ -53,6 +53,8 @@
   --xtn27-donation-rule: #dddccf;
   isolation: isolate;
   overflow: clip;
+  /* Keep the section below in view when the VietQR panel expands after loading. */
+  overflow-anchor: none;
   padding: clamp(3rem, 6vw, 6rem) max(1.15rem, 5vw) clamp(2rem, 4vw, 4rem);
   background: linear-gradient(180deg, var(--xtn27-paper, #fff8e8), var(--xtn27-donation-paper) clamp(8rem, 22vw, 21rem) 95%, #fbf7eb);
 }
