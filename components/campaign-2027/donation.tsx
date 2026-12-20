@@ -1,14 +1,15 @@
 "use client"
 
 import Image from "next/image"
-import { ArrowRight, ArrowUpRight, ChevronDown, CircleCheck, Clipboard, Copy, Download, GraduationCap, QrCode } from "lucide-react"
+import { ArrowRight, ArrowUpRight, ChevronDown, CircleCheck, Clipboard, Clock3, Copy, Download, GraduationCap, Maximize2, QrCode, X } from "lucide-react"
 import { AnimatePresence, motion, useInView, useReducedMotion } from "motion/react"
 import { type FormEvent, type ReactNode, useEffect, useRef, useState } from "react"
 
 import { Button } from "@/components/ui/button"
+import { Dialog, DialogClose, DialogContent, DialogDescription, DialogHeader, DialogTitle, DialogTrigger } from "@/components/ui/dialog"
 import { Input } from "@/components/ui/input"
 import { Label } from "@/components/ui/label"
-import { campaign2027Artwork } from "./content"
+import { campaign2027, campaign2027Artwork } from "./content"
 import ReceiptQrDownload from "./receipt-qr-download"
 import {
   createDonation2027,
@@ -262,7 +263,7 @@ function PaymentStatus({ payment }: { payment: Donation2027Status }) {
   const confirmed = payment.status === "CONFIRMED"
   return (
     <div className="xtn27-donation-status" data-confirmed={confirmed} role="status">
-      {confirmed && <CircleCheck size={18} aria-hidden="true" />}
+      {confirmed ? <CircleCheck size={18} aria-hidden="true" /> : <Clock3 size={18} aria-hidden="true" />}
       {confirmed ? "Đã xác nhận" : "Chờ ban tổ chức xác nhận"}
     </div>
   )
@@ -274,6 +275,15 @@ function ReceiptView({ receipt, onNewDonation }: { receipt: Donation2027Receipt;
   const headingRef = useRef<HTMLHeadingElement>(null)
   const confirmed = receipt.status === "CONFIRMED"
   const transferContent = receipt.transferContent ?? receipt.transferCode
+  const amountLabel = formatMoney(receipt.amount)
+  const qrLabel = `Mã VietQR ủng hộ ${campaign2027.name}`
+  const qrImage = {
+    src: receipt.qrUrl,
+    width: 360,
+    height: 360,
+    unoptimized: true,
+    referrerPolicy: "no-referrer" as const,
+  }
 
   useEffect(() => {
     headingRef.current?.focus()
@@ -292,21 +302,59 @@ function ReceiptView({ receipt, onNewDonation }: { receipt: Donation2027Receipt;
     <div className="xtn27-donation-receipt">
       <h3 ref={headingRef} tabIndex={-1}>{confirmed ? "Cảm ơn bạn đã góp nắng!" : "Chuyển khoản qua VietQR"}</h3>
       <PaymentStatus payment={receipt} />
-      {!confirmed && (
-        <div className="xtn27-donation-payment">
-          {!imageFailed && <Image width={235} height={235} src={receipt.qrUrl} alt="Mã VietQR ủng hộ Dệt Nắng Miền Quế" unoptimized referrerPolicy="no-referrer" onError={() => setImageFailed(true)} />}
-          {imageFailed && <p className="xtn27-donation-note" role="alert">Ảnh VietQR chưa tải được. Bạn có thể thử tải ảnh hoặc dùng thông tin chuyển khoản bên cạnh.</p>}
-          <dl>
-            <div><dt>Ngân hàng</dt><dd>{receipt.recipient.bankName}</dd></div>
-            <div><dt>Tài khoản</dt><dd>{receipt.recipient.accountNumber}</dd></div>
-            <div><dt>Chủ tài khoản</dt><dd>{receipt.recipient.accountName}</dd></div>
-          </dl>
+      {confirmed ? (
+        <dl className="xtn27-donation-transfer">
+          <div><dt>Số tiền</dt><dd>{amountLabel}</dd></div>
+          <div><dt>Nội dung chuyển khoản</dt><dd>{transferContent}</dd></div>
+        </dl>
+      ) : (
+        <div className="xtn27-receipt-card">
+          <div className="xtn27-receipt-header">
+            <div className="xtn27-receipt-brand">
+              <Image src={campaign2027.campaignMark} width={48} height={48} alt="" unoptimized />
+              <div><strong>VietQR</strong><p>{campaign2027.name}</p></div>
+            </div>
+            <div className="xtn27-receipt-total">
+              <span>Số tiền ủng hộ</span>
+              <strong>{amountLabel}</strong>
+            </div>
+          </div>
+          <div className="xtn27-receipt-body">
+            <div className="xtn27-receipt-scan">
+              {imageFailed ? (
+                <p className="xtn27-donation-note" role="alert">Ảnh VietQR chưa tải được. Bạn có thể thử tải ảnh hoặc dùng thông tin chuyển khoản.</p>
+              ) : (
+                <Dialog>
+                  <Image {...qrImage} alt={qrLabel} className="xtn27-receipt-qr" onError={() => setImageFailed(true)} />
+                  <DialogTrigger asChild>
+                    <Button type="button" variant="outline" className="xtn27-receipt-expand">
+                      <Maximize2 aria-hidden="true" /> Xem QR lớn
+                    </Button>
+                  </DialogTrigger>
+                  <DialogContent className="xtn27-receipt-dialog" showCloseButton={false}>
+                    <DialogHeader>
+                      <DialogTitle>Mã VietQR ủng hộ</DialogTitle>
+                      <DialogDescription>{campaign2027.name} · {amountLabel}</DialogDescription>
+                    </DialogHeader>
+                    <DialogClose asChild>
+                      <Button type="button" variant="ghost" size="icon" className="xtn27-receipt-close" aria-label="Đóng mã VietQR">
+                        <X aria-hidden="true" />
+                      </Button>
+                    </DialogClose>
+                    <Image {...qrImage} alt={qrLabel} className="xtn27-receipt-qr" />
+                  </DialogContent>
+                </Dialog>
+              )}
+            </div>
+            <dl className="xtn27-receipt-details">
+              <div><dt>Ngân hàng</dt><dd>{receipt.recipient.bankName}</dd></div>
+              <div><dt>Tài khoản</dt><dd>{receipt.recipient.accountNumber}</dd></div>
+              <div><dt>Chủ tài khoản</dt><dd>{receipt.recipient.accountName}</dd></div>
+              <div><dt>Nội dung chuyển khoản</dt><dd>{transferContent}</dd></div>
+            </dl>
+          </div>
         </div>
       )}
-      <dl className="xtn27-donation-transfer">
-        <div><dt>Số tiền</dt><dd>{formatMoney(receipt.amount)}</dd></div>
-        <div><dt>Nội dung chuyển khoản</dt><dd>{transferContent}</dd></div>
-      </dl>
       {!confirmed && <p className="xtn27-donation-note">Khi chuyển khoản, vui lòng kiểm tra tên người nhận và giữ nguyên số tiền, nội dung chuyển khoản để chúng em đối soát.</p>}
       <div className="xtn27-donation-actions">
         {!confirmed && (

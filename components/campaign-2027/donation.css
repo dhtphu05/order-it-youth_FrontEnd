@@ -485,6 +485,99 @@
   background: #e0f0e4;
 }
 
+.xtn27-receipt-card {
+  --receipt-padding: clamp(.85rem, 2.6vw, 1.4rem);
+  min-width: 0;
+  overflow: clip;
+  border: 1px solid #decba9;
+  border-block-start: 3px solid #a34d24;
+  border-radius: 1.1rem;
+  background: #fff;
+}
+
+.xtn27-receipt-header {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: .85rem 1.25rem;
+  padding: var(--receipt-padding);
+  border-bottom: 1px solid #ede2cb;
+  background: #fbf4e6;
+}
+
+.xtn27-receipt-brand {
+  display: flex;
+  min-width: 0;
+  align-items: center;
+  gap: .65rem;
+}
+
+.xtn27-receipt-brand img { flex: none; border-radius: .45rem; }
+.xtn27-receipt-brand strong { color: #184c37; font-size: 1.12rem; }
+.xtn27-receipt-brand p,
+.xtn27-receipt-total span { color: #425a4e; font-size: .76rem; }
+
+.xtn27-receipt-total { display: grid; gap: .2rem; min-width: 0; }
+
+.xtn27-receipt-total strong {
+  color: #8b371c;
+  font-size: clamp(1.65rem, 4.4vw, 2.4rem);
+  font-weight: 750;
+  line-height: 1.1;
+  font-variant-numeric: tabular-nums;
+  overflow-wrap: anywhere;
+}
+
+.xtn27-receipt-body {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 13rem), 1fr));
+  align-items: start;
+  gap: 1rem;
+  padding: var(--receipt-padding);
+}
+
+.xtn27-receipt-scan {
+  display: grid;
+  min-width: 0;
+  justify-items: center;
+  gap: .65rem;
+}
+
+.xtn27-receipt-qr {
+  display: block;
+  width: min(100%, 22rem);
+  height: auto;
+  border: 1px solid #dedace;
+  border-radius: .65rem;
+  padding: .5rem;
+  background: #fff;
+  object-fit: contain;
+}
+
+.xtn27-receipt-details { display: grid; min-width: 0; margin: 0; }
+.xtn27-receipt-details > div { padding-block: .6rem; border-bottom: 1px solid #ede2cb; }
+.xtn27-receipt-details > div:first-child { padding-top: 0; }
+.xtn27-receipt-details > div:last-child { border-bottom: 0; }
+.xtn27-receipt-details dd { margin-top: .15rem; }
+.xtn27-receipt-details > div:nth-child(2) dd { font-variant-numeric: tabular-nums; }
+
+body:has(.xtn27-receipt-dialog) [data-slot="dialog-overlay"] { z-index: 80; }
+
+.xtn27-receipt-dialog {
+  z-index: 81;
+  max-width: min(32rem, calc(100% - 1rem));
+  max-height: calc(100dvh - 1rem);
+  overflow-y: auto;
+  padding: clamp(1rem, 4vw, 1.5rem);
+  background: #fffdf5;
+  color: #193732;
+}
+
+.xtn27-receipt-dialog [data-slot="dialog-header"] { padding-inline-end: 2.5rem; text-align: start; }
+.xtn27-receipt-dialog .xtn27-receipt-close { position: absolute; inset: .5rem .5rem auto auto; }
+.xtn27-receipt-dialog .xtn27-receipt-qr { justify-self: center; width: 100%; max-height: 70dvh; }
+
 .xtn27-donation-payment {
   display: grid;
   gap: 1rem;
