@@ -4,7 +4,7 @@ import { ArrowLeft, ArrowRight, ArrowUpRight, Clock3, Search } from "lucide-reac
 import Image from "next/image"
 import { type FormEvent, useEffect, useRef, useState } from "react"
 
-import { campaign2027Artwork } from "@/components/campaign-2027/content"
+import { campaign2027, campaign2027Artwork } from "@/components/campaign-2027/content"
 import { Button } from "@/components/ui/button"
 import { Input } from "@/components/ui/input"
 import { Label } from "@/components/ui/label"
@@ -116,7 +116,7 @@ function LedgerTable({ ledger, demo }: { ledger: Donation2027Ledger; demo: boole
 }
 
 export default function CampaignDonationLedger({ demo = false }: { demo?: boolean }) {
-  const { landscape } = campaign2027Artwork
+  const { landscape, foliage } = campaign2027Artwork
   const section = useRef<HTMLElement>(null)
   const searchField = useRef<HTMLInputElement>(null)
   const [shouldLoad, setShouldLoad] = useState(false)
@@ -302,6 +302,19 @@ export default function CampaignDonationLedger({ demo = false }: { demo?: boolea
             </div>
           )}
         </div>
+        <footer className="xtn27-ledger-thanks" data-xtn27-reveal>
+          <h3>Cảm ơn quý vị và các bạn đã đồng hành</h3>
+          <p>
+            Sự góp sức của quý thầy cô, quý nhà hảo tâm, các anh chị cựu sinh viên và các bạn sinh viên giúp chúng em
+            chuẩn bị quà Tết và tổ chức các hoạt động cho bà con, các em nhỏ ở Nam Trà My.
+          </p>
+          <p className="xtn27-ledger-signoff">{campaign2027.organizer}</p>
+          {foliage && (
+            <div className="xtn27-ledger-thanks-art" aria-hidden="true">
+              <Image src={foliage} alt="" fill sizes="(max-width: 700px) 5rem, 11rem" />
+            </div>
+          )}
+        </footer>
       </div>
     </section>
   )

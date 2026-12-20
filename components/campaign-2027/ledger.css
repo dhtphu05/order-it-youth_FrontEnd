@@ -285,8 +285,61 @@
 
 .xtn27-ledger-error [role="alert"] { color: var(--xtn27-rust); }
 
+.xtn27-ledger-thanks {
+  --thanks-padding: clamp(1rem, 2.5vw, 2rem);
+  position: relative;
+  isolation: isolate;
+  display: grid;
+  gap: .55rem;
+  overflow: clip;
+  border: 1px solid #e5d7b9;
+  border-radius: .9rem;
+  background: linear-gradient(108deg, #fbf2e0, #fdf9ed 68%, #eef2e6);
+  padding: var(--thanks-padding);
+  padding-inline-end: max(var(--thanks-padding), 12rem);
+}
+
+.xtn27-ledger-thanks h3 {
+  font-size: clamp(1.1rem, 2.45vw, 1.8rem);
+  font-weight: 700;
+  line-height: 1.3;
+  text-wrap: balance;
+}
+
+.xtn27-ledger-thanks p {
+  max-width: 67ch;
+  color: #42544b;
+  line-height: 1.65;
+  text-wrap: pretty;
+}
+
+.xtn27-ledger-thanks .xtn27-ledger-signoff {
+  margin-top: .2rem;
+  color: #184c37;
+  font-size: .875rem;
+  font-weight: 700;
+}
+
+.xtn27-ledger-thanks-art {
+  position: absolute;
+  z-index: -1;
+  inset: auto -.6rem -2rem auto;
+  width: 11rem;
+  aspect-ratio: 470 / 625;
+  opacity: .65;
+  pointer-events: none;
+}
+
 @media (max-width: 700px) {
   .xtn27-ledger-intro { max-width: 35rem; }
+
+  .xtn27-ledger-thanks { padding-inline-end: var(--thanks-padding); }
+
+  .xtn27-ledger-thanks-art {
+    inset: auto -.65rem -1.75rem auto;
+    width: 5rem;
+    opacity: .18;
+  }
 
   .xtn27-ledger-art {
     width: 86vw;
