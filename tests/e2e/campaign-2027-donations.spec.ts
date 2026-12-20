@@ -196,6 +196,39 @@ test("student donation retries with the same key and a private code can check co
   expect(page.url()).not.toContain(receipt.statusToken)
 })
 
+test("uses a fresh key only after the previous receipt was removed", async ({ page }) => {
+  const attempts: string[] = []
+  await page.route(`**${endpoint}`, async route => {
+    const request = route.request()
+    expect(request.method()).toBe("POST")
+    expect(request.postDataJSON()).toEqual({ donorType: "guest", amount: 50_000 })
+    attempts.push((await request.allHeaders())["idempotency-key"])
+    if (attempts.length === 1) {
+      await route.fulfill({ status: 409, json: {} })
+    } else if (attempts.length === 2) {
+      await route.fulfill({ status: 409, json: { code: "CAMPAIGN_2027_DONATION_REMOVED" } })
+    } else {
+      await route.fulfill({ status: 201, json: receipt })
+    }
+  })
+
+  await page.goto("/#ung-ho")
+  const section = page.locator("#ung-ho")
+  await section.getByText("Tình nguyện viên online", { exact: true }).click()
+  await section.getByRole("radio", { name: "Khách ủng hộ" }).check()
+  await section.getByLabel("Số tiền ủng hộ").fill("50000")
+  const create = section.getByRole("button", { name: "Tạo mã VietQR" })
+  await create.click()
+  await expect(section.getByRole("alert")).toContainText("Thông tin không khớp với yêu cầu trước đó")
+  await create.click()
+  await expect(section.getByRole("alert")).toContainText("Khoản ủng hộ trước đó đã được xóa")
+  await create.click()
+  await expect(section.getByText("Chờ ban tổ chức xác nhận", { exact: true })).toBeVisible()
+  expect(attempts).toHaveLength(3)
+  expect(attempts[1]).toBe(attempts[0])
+  expect(attempts[2]).not.toBe(attempts[1])
+})
+
 test("shows the voluntary contribution tiers only to students", async ({ page }) => {
   await page.goto("/#ung-ho")
   const section = page.locator("#ung-ho")

@@ -130,6 +130,15 @@ function DonationForm({ minAmount, onReceipt }: {
       const receipt = await createDonation2027(payload, key)
       onReceipt(receipt)
     } catch (error) {
+      if (
+        error instanceof Donation2027ApiError &&
+        error.status === 409 &&
+        error.code === "CAMPAIGN_2027_DONATION_REMOVED"
+      ) {
+        attemptKeys.current.delete(fingerprint)
+        setRequestError("Khoản ủng hộ trước đó đã được xóa. Hãy bấm Tạo mã VietQR để tạo biên nhận mới.")
+        return
+      }
       setRequestError(errorMessage(error, "create"))
     } finally {
       submission.current = false

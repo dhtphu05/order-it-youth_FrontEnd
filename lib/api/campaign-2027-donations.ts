@@ -78,7 +78,7 @@ async function request<T>(
     signal: signal ? AbortSignal.any([signal, timeout]) : timeout,
   })
   if (!response.ok) {
-    const error = response.status === 400
+    const error = response.status === 400 || response.status === 409
       ? apiErrorSchema.safeParse(await response.json().catch(() => null))
       : undefined
     throw new Donation2027ApiError(response.status, error?.data?.code)
