@@ -6,9 +6,11 @@ export const MIN_DONATION_AMOUNT = 5_000
 export const MAX_DONATION_AMOUNT = 2_147_483_647
 export const CAMPAIGN_2027_LEDGER_PAGE_SIZE = 20
 export const STUDENT_ID_PATTERN = /^[A-Za-z0-9._-]{3,20}$/
+export const STUDENT_EMAIL_MAX_LENGTH = 254
+export const studentEmailSchema = z.email().max(STUDENT_EMAIL_MAX_LENGTH)
 
 export type Donation2027Payload =
-  | { donorType: "student"; amount: number; fullName: string; studentId: string; studentClass: string }
+  | { donorType: "student"; amount: number; fullName: string; studentId: string; studentClass: string; studentEmail?: string }
   | { donorType: "guest"; amount: number; fullName?: string }
 
 const statusToken = z.string().regex(/^[A-Za-z0-9_-]{43}$/)
@@ -16,6 +18,7 @@ const referenceSchema = z.object({ id: z.uuidv4(), statusToken })
 const configSchema = z.object({
   enabled: z.boolean(),
   minAmount: z.number().int().min(MIN_DONATION_AMOUNT).max(MAX_DONATION_AMOUNT),
+  studentEmailSupported: z.boolean().default(false),
 })
 const apiErrorSchema = z.object({ code: z.string() })
 const statusSchema = z.object({

@@ -36,6 +36,8 @@ A student can create multiple receipts with the same amount and memo. Each bank 
 
 The student form shows the voluntary contribution tiers. The school determines official PVCĐ credit after review.
 
+When the campaign API config advertises `studentEmailSupported: true`, the student form requests `studentEmail` for certificate delivery after confirmation. The address is used by campaign administrators and does not appear in the public ledger or bank memo.
+
 The public ledger at `/#sao-ke` reads `GET /api/campaigns/2027/donations/ledger` from the same campaign API. Each page shows up to 20 confirmed contributions with the bank transfer date, Vietnam-local confirmation time, amount and a donor label such as `*** An`. A missing name appears as `Ẩn danh`. To supply a missing transfer date, use the date shown on the bank statement during reconciliation. The ledger does not expose payment or receipt references.
 
 The link in the donation section opens the ledger search at `/#tra-cuu-ung-ho`. `POST /api/campaigns/2027/donations/ledger/search` matches a complete student ID or full name exactly, ignoring case, and returns the same masked ledger fields.

@@ -15,7 +15,9 @@ import {
   Donation2027ApiError,
   getDonation2027Config,
   MAX_DONATION_AMOUNT,
+  STUDENT_EMAIL_MAX_LENGTH,
   STUDENT_ID_PATTERN,
+  studentEmailSchema,
   type Donation2027Config,
   type Donation2027Payload,
   type Donation2027Receipt,
@@ -63,13 +65,14 @@ function errorMessage(error: unknown) {
   return "Chưa thể tạo mã VietQR. Bạn có thể thử lại với cùng thông tin."
 }
 
-type FieldName = "amount" | "fullName" | "studentId" | "studentClass"
+type FieldName = "amount" | "fullName" | "studentId" | "studentClass" | "studentEmail"
 type FieldErrors = Partial<Record<FieldName, string>>
 
-function DonationForm({ minAmount, onReceipt }: {
-  minAmount: number
+function DonationForm({ config, onReceipt }: {
+  config: Donation2027Config
   onReceipt: (receipt: Donation2027Receipt) => void
 }) {
+  const { minAmount, studentEmailSupported } = config
   const [donorType, setDonorType] = useState<Donation2027Payload["donorType"]>("student")
   const [amountInput, setAmountInput] = useState("")
   const [errors, setErrors] = useState<FieldErrors>({})
@@ -89,6 +92,7 @@ function DonationForm({ minAmount, onReceipt }: {
     const fullName = String(data.get("fullName") ?? "").trim()
     const studentId = String(data.get("studentId") ?? "").trim()
     const studentClass = String(data.get("studentClass") ?? "").trim()
+    const studentEmail = String(data.get("studentEmail") ?? "").trim()
     const nextErrors: FieldErrors = {}
 
     if (!Number.isSafeInteger(amount) || amount < minAmount || amount > MAX_DONATION_AMOUNT) {
@@ -98,6 +102,9 @@ function DonationForm({ minAmount, onReceipt }: {
       if (fullName.length < 2 || fullName.length > 120) nextErrors.fullName = "Nhập họ tên từ 2 đến 120 ký tự."
       if (!STUDENT_ID_PATTERN.test(studentId)) nextErrors.studentId = "Nhập MSSV hợp lệ, từ 3 đến 20 ký tự."
       if (studentClass.length < 2 || studentClass.length > 60) nextErrors.studentClass = "Nhập tên lớp từ 2 đến 60 ký tự."
+      if (studentEmailSupported && !studentEmailSchema.safeParse(studentEmail).success) {
+        nextErrors.studentEmail = "Nhập địa chỉ email hợp lệ để nhận giấy chứng nhận."
+      }
     } else if (fullName.length > 120) {
       nextErrors.fullName = "Nhập họ tên tối đa 120 ký tự."
     }
@@ -112,7 +119,7 @@ function DonationForm({ minAmount, onReceipt }: {
     }
 
     const payload: Donation2027Payload = donorType === "student"
-      ? { donorType, amount, fullName, studentId, studentClass }
+      ? { donorType, amount, fullName, studentId, studentClass, ...(studentEmailSupported ? { studentEmail } : {}) }
       : { donorType, amount, ...(fullName ? { fullName } : {}) }
     const fingerprint = JSON.stringify(payload)
     submission.current = true
@@ -194,7 +201,10 @@ function DonationForm({ minAmount, onReceipt }: {
             <DonationField name="studentId" label="Mã số sinh viên" error={errors.studentId} required maxLength={20} disabled={busy} />
             <DonationField name="studentClass" label="Lớp" error={errors.studentClass} required maxLength={60} disabled={busy} />
           </div>
-          <p className="xtn27-donation-note">Vui lòng điền đúng họ tên, mã số sinh viên và lớp để Liên chi Đoàn đối chiếu khi lập danh sách chứng nhận.</p>
+          {studentEmailSupported && (
+            <DonationField name="studentEmail" label="Email nhận giấy chứng nhận" error={errors.studentEmail} required maxLength={STUDENT_EMAIL_MAX_LENGTH} disabled={busy} />
+          )}
+          <p className="xtn27-donation-note">Vui lòng kiểm tra thông tin trước khi tạo mã VietQR để Liên chi Đoàn đối chiếu khi lập danh sách cấp giấy chứng nhận.</p>
           <details className="xtn27-donation-lookup">
             <summary>Mốc quy đổi điểm PVCĐ</summary>
             <p className="xtn27-donation-note">Mức đóng góp là tự nguyện. Điểm phục vụ cộng đồng do Đoàn trường thẩm định và công nhận.</p>
@@ -228,10 +238,21 @@ function DonationField({ name, label, error, required, maxLength, disabled }: {
   disabled: boolean
 }) {
   const id = `xtn27-${name}`
+  const isEmail = name === "studentEmail"
   return (
     <div className="xtn27-donation-field">
       <Label htmlFor={id}>{label}</Label>
-      <Input id={id} name={name} required={required} maxLength={maxLength} disabled={disabled} autoComplete={name === "fullName" ? "name" : "off"} aria-invalid={Boolean(error)} aria-describedby={error ? `${id}-error` : undefined} />
+      <Input
+        id={id}
+        name={name}
+        type={isEmail ? "email" : "text"}
+        required={required}
+        maxLength={maxLength}
+        disabled={disabled}
+        autoComplete={isEmail ? "email" : name === "fullName" ? "name" : "off"}
+        aria-invalid={Boolean(error)}
+        aria-describedby={error ? `${id}-error` : undefined}
+      />
       {error && <span id={`${id}-error`} className="xtn27-donation-error" role="alert">{error}</span>}
     </div>
   )
@@ -432,7 +453,10 @@ export default function Donation2027({ letter }: { letter: ReactNode }) {
                       của Trường Đại học Bách khoa, Đại học Đà Nẵng.
                     </p>
                     <ol className="xtn27-student-steps">
-                      <li>Chọn <strong>Sinh viên</strong>, điền họ tên, mã số sinh viên, lớp và số tiền ủng hộ rồi chọn <strong>Tạo mã VietQR</strong>.</li>
+                      <li>
+                        Chọn <strong>Sinh viên</strong>, điền họ tên, mã số sinh viên, lớp{availability.config.studentEmailSupported && ", email nhận giấy chứng nhận"}
+                        {" "}và số tiền ủng hộ rồi chọn <strong>Tạo mã VietQR</strong>.
+                      </li>
                       <li>Dùng ứng dụng ngân hàng quét mã vừa tạo. Kiểm tra tên người nhận và giữ nguyên số tiền, nội dung chuyển khoản.</li>
                       <li>Tìm theo <strong>MSSV hoặc họ và tên</strong> trong sao kê để xem khoản ủng hộ đã được xác nhận.</li>
                     </ol>
@@ -452,7 +476,7 @@ export default function Donation2027({ letter }: { letter: ReactNode }) {
                     >
                       {receipt
                         ? <ReceiptView receipt={receipt} onNewDonation={() => setReceipt(null)} />
-                        : <DonationForm minAmount={availability.config.minAmount} onReceipt={setReceipt} />}
+                        : <DonationForm config={availability.config} onReceipt={setReceipt} />}
                     </motion.div>
                   </AnimatePresence>
                 </div>

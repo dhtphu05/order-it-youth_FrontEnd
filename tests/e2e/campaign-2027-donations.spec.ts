@@ -8,6 +8,7 @@ test.skip(
 )
 
 const endpoint = "/api/campaigns/2027/donations"
+const studentEmail = "sinh-vien@example.test"
 const studentTransferContent = "TEST2027_27T1_SinhVienMau_UngHoXTN2027"
 const fixtureQrPng = "iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mP8/x8AAwMCAO+a9s8AAAAASUVORK5CYII="
 const receipt = {
@@ -43,7 +44,7 @@ async function mockedApi(route: Route) {
     })
   }
   if (pathname === `${endpoint}/config`) {
-    return route.fulfill({ json: { enabled: true, minAmount: 5_000 } })
+    return route.fulfill({ json: { enabled: true, minAmount: 5_000, studentEmailSupported: true } })
   }
   return route.fulfill({ status: 503, json: { message: "No live API requests in tests" } })
 }
@@ -114,6 +115,7 @@ test("the appeal opens with a public transfer QR and keeps student registration 
   await expect(section.getByRole("radio", { name: "Sinh viên", exact: true })).toBeChecked()
   await expect(section.getByLabel("Mã số sinh viên")).toBeVisible()
   await expect(section.getByLabel("Lớp", { exact: true })).toBeVisible()
+  await expect(section.getByLabel("Email nhận giấy chứng nhận")).toBeVisible()
   await expect(section.getByText("Mốc quy đổi điểm PVCĐ", { exact: true })).toBeVisible()
   const presets = section.getByRole("group", { name: "Mức ủng hộ gợi ý" }).getByRole("button")
   await expect(presets).toHaveText(["30.000 ₫", "50.000 ₫", "100.000 ₫", "150.000 ₫", "200.000 ₫"])
@@ -154,6 +156,7 @@ test("student donation retries with the same key and links to the public stateme
       fullName: "Sinh Viên Mẫu",
       studentId: "TEST2027",
       studentClass: "27T1",
+      studentEmail,
     })
     attempts.push((await request.allHeaders())["idempotency-key"])
     if (attempts.length === 1) {
@@ -173,6 +176,7 @@ test("student donation retries with the same key and links to the public stateme
   await section.getByLabel("Họ và tên", { exact: true }).fill("Sinh Viên Mẫu")
   await section.getByLabel("Mã số sinh viên").fill("TEST2027")
   await section.getByLabel("Lớp", { exact: true }).fill("27T1")
+  await section.getByLabel("Email nhận giấy chứng nhận").fill(studentEmail)
   const create = section.getByRole("button", { name: "Tạo mã VietQR" })
   await create.click()
   await expect(section.getByRole("alert")).toContainText("Chưa thể tạo mã VietQR")
@@ -181,6 +185,7 @@ test("student donation retries with the same key and links to the public stateme
   await expect(section.getByRole("img", { name: "Mã VietQR ủng hộ Dệt Nắng Miền Quế", exact: true })).toBeVisible()
   await expect(section.getByText(receipt.recipient.accountName, { exact: true })).toBeVisible()
   await expect(section.getByText(studentTransferContent, { exact: true })).toBeVisible()
+  await expect(section.getByText(studentEmail, { exact: true })).toHaveCount(0)
   await section.locator(".xtn27-donation-receipt").getByRole("button", { name: "Sao chép nội dung" }).click()
   await expect(page.locator("html")).toHaveAttribute("data-copied-text", studentTransferContent)
   expect(attempts).toHaveLength(2)
@@ -308,7 +313,42 @@ test("validates a student donation without sending an invalid request", async ({
   await expect(amount).toBeFocused()
   await expect(amount).toHaveAttribute("aria-invalid", "true")
   await expect(section.getByText("Nhập MSSV hợp lệ, từ 3 đến 20 ký tự.")).toBeVisible()
+
+  await amount.fill("50000")
+  await section.getByLabel("Họ và tên", { exact: true }).fill("Sinh Viên Mẫu")
+  await section.getByLabel("Mã số sinh viên").fill("TEST2027")
+  await section.getByLabel("Lớp", { exact: true }).fill("27T1")
+  const email = section.getByLabel("Email nhận giấy chứng nhận")
+  await email.fill("sinh-vien")
+  await section.getByRole("button", { name: "Tạo mã VietQR" }).click()
+  await expect(email).toBeFocused()
+  await expect(email).toHaveAttribute("aria-invalid", "true")
+  await expect(section.getByText("Nhập địa chỉ email hợp lệ để nhận giấy chứng nhận.")).toBeVisible()
   expect(attemptedCreates).toEqual([])
+})
+
+test("keeps student registration usable with the earlier campaign API", async ({ page }) => {
+  await page.route(`**${endpoint}/config`, route => route.fulfill({ json: { enabled: true, minAmount: 5_000 } }))
+  await page.route(`**${endpoint}`, route => {
+    expect(route.request().postDataJSON()).toEqual({
+      donorType: "student",
+      amount: 50_000,
+      fullName: "Sinh Viên Mẫu",
+      studentId: "TEST2027",
+      studentClass: "27T1",
+    })
+    return route.fulfill({ status: 201, json: receipt })
+  })
+  await page.goto("/#ung-ho")
+  const section = page.locator("#ung-ho")
+  await section.getByText("Tình nguyện viên online", { exact: true }).click()
+  await expect(section.getByLabel("Email nhận giấy chứng nhận")).toHaveCount(0)
+  await section.getByLabel("Số tiền ủng hộ").fill("50000")
+  await section.getByLabel("Họ và tên", { exact: true }).fill("Sinh Viên Mẫu")
+  await section.getByLabel("Mã số sinh viên").fill("TEST2027")
+  await section.getByLabel("Lớp", { exact: true }).fill("27T1")
+  await section.getByRole("button", { name: "Tạo mã VietQR" }).click()
+  await expect(section.getByRole("img", { name: "Mã VietQR ủng hộ Dệt Nắng Miền Quế", exact: true })).toBeVisible()
 })
 
 test("guides students to fix details that cannot form a valid bank memo", async ({ page }) => {
@@ -324,6 +364,7 @@ test("guides students to fix details that cannot form a valid bank memo", async 
   await name.fill("--")
   await section.getByLabel("Mã số sinh viên").fill("TEST2027")
   await section.getByLabel("Lớp", { exact: true }).fill("27T1")
+  await section.getByLabel("Email nhận giấy chứng nhận").fill(studentEmail)
   await section.getByRole("button", { name: "Tạo mã VietQR" }).click()
   await expect(section.getByRole("alert")).toContainText("Hãy nhập họ tên và lớp có chữ hoặc số")
   await expect(section.getByRole("alert")).toContainText("dài hơn 95 ký tự")
@@ -342,8 +383,10 @@ test("guest donation excludes student data and a QR load error leaves transfer d
   await section.getByText("Tình nguyện viên online", { exact: true }).click()
   await section.getByLabel("Mã số sinh viên").fill("DO-NOT-SEND")
   await section.getByLabel("Lớp", { exact: true }).fill("27T1")
+  await section.getByLabel("Email nhận giấy chứng nhận").fill(studentEmail)
   await section.getByRole("radio", { name: "Khách ủng hộ" }).check()
   await expect(section.getByLabel("Mã số sinh viên")).toHaveCount(0)
+  await expect(section.getByLabel("Email nhận giấy chứng nhận")).toHaveCount(0)
   await section.getByLabel("Số tiền ủng hộ").fill("50000")
   await section.getByRole("button", { name: "Tạo mã VietQR" }).click()
   await expect(section.getByRole("alert")).toContainText("Ảnh VietQR chưa tải được")
