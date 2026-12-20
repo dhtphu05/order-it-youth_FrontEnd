@@ -1,10 +1,10 @@
 import { z } from "zod"
+import { campaign2027Api } from "./campaign-2027"
 
-const campaignBaseUrl = process.env.NEXT_PUBLIC_CAMPAIGN_2027_API_BASE_URL?.trim() || "https://api-xtn.lcdkhoacntt-dut.page"
-const campaignOrigin = campaignBaseUrl.replace(/\/+$/, "").replace(/\/api$/, "")
-const endpoint = `${campaignOrigin}/api/campaigns/2027/donations`
+const endpoint = `${campaign2027Api}/donations`
 export const MIN_DONATION_AMOUNT = 5_000
 export const MAX_DONATION_AMOUNT = 2_147_483_647
+export const CAMPAIGN_2027_LEDGER_PAGE_SIZE = 20
 export const STUDENT_ID_PATTERN = /^[A-Za-z0-9._-]{3,20}$/
 
 export type Donation2027Payload =
@@ -39,6 +39,9 @@ const receiptSchema = statusSchema.extend({
 const ledgerSchema = z.object({
   data: z.array(z.object({
     confirmedDate: z.iso.date(),
+    confirmedAt: z.iso.datetime({ offset: true }).optional(),
+    transferDate: z.iso.date().nullish(),
+    donorDisplayName: z.string().max(124).regex(/^\*\*\* \p{L}[\p{L}\p{M}]*(?:[-'’]\p{L}[\p{L}\p{M}]*)*$/u).nullish().catch(null),
     amount: z.number().int().positive(),
   })).max(100),
   meta: z.object({
@@ -53,7 +56,6 @@ const ledgerSchema = z.object({
 export type Donation2027Config = z.infer<typeof configSchema>
 export type Donation2027Receipt = z.infer<typeof receiptSchema>
 export type Donation2027Status = z.infer<typeof statusSchema>
-export type Donation2027Reference = z.infer<typeof referenceSchema>
 export type Donation2027Ledger = z.infer<typeof ledgerSchema>
 
 export class Donation2027ApiError extends Error {
@@ -91,8 +93,17 @@ export function getDonation2027Config(signal: AbortSignal) {
 }
 
 export function getDonation2027Ledger(page: number, signal: AbortSignal) {
-  const query = new URLSearchParams({ page: String(page), limit: "10" })
+  const query = new URLSearchParams({ page: String(page), limit: String(CAMPAIGN_2027_LEDGER_PAGE_SIZE) })
   return request(`/ledger?${query}`, ledgerSchema, { signal })
+}
+
+export function searchDonation2027Ledger(search: string, page: number, signal: AbortSignal) {
+  return request("/ledger/search", ledgerSchema, {
+    method: "POST",
+    body: JSON.stringify({ search, page, limit: CAMPAIGN_2027_LEDGER_PAGE_SIZE }),
+    headers: { "Content-Type": "application/json" },
+    signal,
+  })
 }
 
 export function createDonation2027(payload: Donation2027Payload, idempotencyKey: string) {
@@ -101,17 +112,4 @@ export function createDonation2027(payload: Donation2027Payload, idempotencyKey:
     body: JSON.stringify(payload),
     headers: { "Content-Type": "application/json", "Idempotency-Key": idempotencyKey },
   })
-}
-
-export function getDonation2027Status({ id, statusToken }: Donation2027Reference) {
-  return request(`/${encodeURIComponent(id)}`, statusSchema, {
-    headers: { Authorization: `Bearer ${statusToken}` },
-  })
-}
-
-export function parseDonation2027Reference(value: string): Donation2027Reference | null {
-  const [id, statusToken, extra] = value.trim().split(".")
-  if (extra !== undefined) return null
-  const result = referenceSchema.safeParse({ id, statusToken })
-  return result.success ? result.data : null
 }

@@ -18,7 +18,7 @@ The `#khoanh-khac` gallery uses the existing A Lưới archive and its photo cap
 
 The 2027 landing shows the VietQR donation section at `/#ung-ho` and the public ledger at `/#sao-ke`. The form opens when the API config returns `enabled: true`. Set `CAMPAIGN_2027_SHOW_DONATIONS=0` and rebuild to hide both sections and their navigation links.
 
-When the API enables donations, the open letter shows a static transfer QR with no preset amount. It uses the organizer's published receiving account and the memo `UngHoXTN2027`. Update the static PNG and the displayed recipient details together if the receiving account changes. The online volunteering disclosure uses individually issued VietQR codes and private lookup codes for reconciliation and student credit review. The website's ledger shows confirmed receipts created through that individual QR flow.
+When the API enables donations, the open letter shows a static transfer QR with no preset amount. It uses the organizer's published receiving account. Update the static PNG and the displayed recipient details together if the receiving account changes. The online volunteering disclosure uses individually issued VietQR codes for reconciliation and student credit review. The website's ledger shows confirmed receipts created through that individual QR flow.
 
 The 2027 section uses `https://api-xtn.lcdkhoacntt-dut.page` by default. Set `NEXT_PUBLIC_CAMPAIGN_2027_API_BASE_URL` to use a different backend origin for testing. Include the public site origin `https://tinhnguyen.lcdkhoacntt-dut.page` and any preview or admin origins in use in the backend's `CORS_ORIGINS`. Keep the existing entries when updating the list.
 
@@ -30,13 +30,15 @@ Back-end settings belong in the deployment environment:
 - Configure `CAMPAIGN_2027_VIETQR_BANK_CODE`, `CAMPAIGN_2027_VIETQR_BANK_NAME`, `CAMPAIGN_2027_VIETQR_ACCOUNT_NO` and `CAMPAIGN_2027_VIETQR_ACCOUNT_NAME` for the approved 2027 destination.
 - Set `CAMPAIGN_2027_STATUS_SECRET` to a strong backend-only secret of at least 32 bytes. Keep the same secret while issued receipt codes are in use.
 
-New student receipts use `MSSV_Lop_HoTen_UngHoXTN2027` as the bank memo. The API normalizes the text for bank transfer and creates the QR locally. The page shows and copies the same memo. Guest receipts and receipts that were issued before this change use their stored transfer codes. Admins reconcile using the amount, bank memo and unique bank transaction reference. Users keep a separate private receipt code to check confirmation later.
+New student receipts use `MSSV_Lop_HoTen_UngHoXTN2027` as the bank memo. The API normalizes the text for bank transfer and creates the QR locally. The page shows and copies the same memo. Guest receipts and receipts that were issued before this change use their stored transfer codes. Admins reconcile using the amount, bank memo and unique bank transaction reference.
 
 A student can create multiple receipts with the same amount and memo. Each bank transaction reference can confirm one receipt. If the details match multiple pending receipts, ask the donor for their bank transfer receipt and compare the transaction and donation creation times before confirming.
 
 The student form shows the voluntary contribution tiers. The school determines official PVCĐ credit after review.
 
-The public ledger at `/#sao-ke` reads `GET /api/campaigns/2027/donations/ledger` from the same campaign API. It lists confirmed contributions by Vietnam-local confirmation date and amount, with anonymous donors and aggregate totals. It does not expose payment or receipt references.
+The public ledger at `/#sao-ke` reads `GET /api/campaigns/2027/donations/ledger` from the same campaign API. Each page shows up to 20 confirmed contributions with the bank transfer date, Vietnam-local confirmation time, amount and a donor label such as `*** An`. A missing name appears as `Ẩn danh`. To supply a missing transfer date, use the date shown on the bank statement during reconciliation. The ledger does not expose payment or receipt references.
+
+The link in the donation section opens the ledger search at `/#tra-cuu-ung-ho`. `POST /api/campaigns/2027/donations/ledger/search` matches a complete student ID or full name exactly, ignoring case, and returns the same masked ledger fields.
 
 ## Fundraising shop
 

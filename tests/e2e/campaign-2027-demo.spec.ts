@@ -29,9 +29,8 @@ test("the demo previews VietQR and statement data without contacting the campaig
   const ledger = page.locator("#sao-ke")
   await expect(ledger.getByRole("heading", { name: "Sao kê mẫu" })).toBeVisible()
   await expect(ledger.getByText("Dữ liệu minh họa", { exact: true })).toBeVisible()
-  await expect(ledger.getByText("Trang 1/2", { exact: true })).toBeVisible()
-  await ledger.getByRole("button", { name: "Trang sau" }).click()
-  await expect(ledger.getByText("Trang 2/2", { exact: true })).toBeVisible()
+  await expect(ledger.getByRole("cell", { name: "Ẩn danh" })).toHaveCount(12)
+  await expect(ledger.getByRole("navigation", { name: "Phân trang sao kê" })).toHaveCount(0)
 
   const demoImages = donation.locator("img")
   await expect(demoImages).toHaveCount(1)
@@ -39,12 +38,12 @@ test("the demo previews VietQR and statement data without contacting the campaig
   expect(campaignRequests).toEqual([])
 })
 
-test("the statement uses the full content width and keeps all three columns readable", async ({ page }) => {
+test("the statement uses the full content width and keeps all four columns readable", async ({ page }) => {
   await page.emulateMedia({ reducedMotion: "reduce" })
   await page.goto("/#sao-ke")
   const ledger = page.getByRole("region", { name: "Sao kê mẫu" })
   const table = ledger.getByRole("table")
-  await expect(table.getByRole("columnheader")).toHaveCount(3)
+  await expect(table.getByRole("columnheader")).toHaveCount(4)
   for (const width of [320, 390, 1440]) {
     await page.setViewportSize({ width, height: 900 })
     const [shellBox, tableBox] = await Promise.all([

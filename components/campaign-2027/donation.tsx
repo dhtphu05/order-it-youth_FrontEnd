@@ -1,7 +1,7 @@
 "use client"
 
 import Image from "next/image"
-import { ArrowRight, ArrowUpRight, ChevronDown, CircleCheck, Clipboard, Copy, Download, GraduationCap, QrCode, RefreshCw } from "lucide-react"
+import { ArrowRight, ArrowUpRight, ChevronDown, CircleCheck, Clipboard, Copy, Download, GraduationCap, QrCode } from "lucide-react"
 import { AnimatePresence, motion, useInView, useReducedMotion } from "motion/react"
 import { type FormEvent, type ReactNode, useEffect, useRef, useState } from "react"
 
@@ -9,18 +9,16 @@ import { Button } from "@/components/ui/button"
 import { Input } from "@/components/ui/input"
 import { Label } from "@/components/ui/label"
 import { campaign2027Artwork } from "./content"
+import ReceiptQrDownload from "./receipt-qr-download"
 import {
   createDonation2027,
   Donation2027ApiError,
   getDonation2027Config,
-  getDonation2027Status,
   MAX_DONATION_AMOUNT,
-  parseDonation2027Reference,
   STUDENT_ID_PATTERN,
   type Donation2027Config,
   type Donation2027Payload,
   type Donation2027Receipt,
-  type Donation2027Reference,
   type Donation2027Status,
 } from "@/lib/api/campaign-2027-donations"
 
@@ -39,7 +37,6 @@ const directTransfer = {
   bank: "Techcombank",
   account: "19076692289010",
   recipient: "TRAN HUU DAT",
-  memo: "UngHoXTN2027",
 }
 const studentCreditTiers = [
   ["Từ 20.000 đến dưới 40.000", 3],
@@ -55,18 +52,15 @@ function parseAmount(input: string) {
   return Number(value.replace(/[.\s]/g, ""))
 }
 
-function errorMessage(error: unknown, operation: "create" | "status") {
+function errorMessage(error: unknown) {
   const apiError = error instanceof Donation2027ApiError ? error : null
   const status = apiError?.status
   if (status === 429) return "Bạn đã gửi nhiều yêu cầu. Vui lòng đợi một lát rồi thử lại."
-  if (status === 404 && operation === "status") return "Không tìm thấy khoản ủng hộ. Hãy kiểm tra mã tra cứu riêng."
-  if (status === 409 && operation === "create") return "Thông tin không khớp với yêu cầu trước đó. Hãy kiểm tra lại thông tin và thử lại."
-  if (status === 400 && operation === "create" && apiError?.code === "CAMPAIGN_2027_TRANSFER_CONTENT_INVALID") {
+  if (status === 409) return "Thông tin không khớp với yêu cầu trước đó. Hãy kiểm tra lại thông tin và thử lại."
+  if (status === 400 && apiError?.code === "CAMPAIGN_2027_TRANSFER_CONTENT_INVALID") {
     return "Hãy nhập họ tên và lớp có chữ hoặc số. Nếu nội dung chuyển khoản dài hơn 95 ký tự, hãy dùng mã lớp ngắn hơn hoặc viết gọn họ tên."
   }
-  return operation === "create"
-    ? "Chưa thể tạo mã VietQR. Bạn có thể thử lại với cùng thông tin."
-    : "Chưa thể kiểm tra trạng thái. Vui lòng thử lại."
+  return "Chưa thể tạo mã VietQR. Bạn có thể thử lại với cùng thông tin."
 }
 
 type FieldName = "amount" | "fullName" | "studentId" | "studentClass"
@@ -139,7 +133,7 @@ function DonationForm({ minAmount, onReceipt }: {
         setRequestError("Khoản ủng hộ trước đó đã được xóa. Hãy bấm Tạo mã VietQR để tạo biên nhận mới.")
         return
       }
-      setRequestError(errorMessage(error, "create"))
+      setRequestError(errorMessage(error))
     } finally {
       submission.current = false
       setBusy(false)
@@ -254,31 +248,15 @@ function PaymentStatus({ payment }: { payment: Donation2027Status }) {
 }
 
 function ReceiptView({ receipt, onNewDonation }: { receipt: Donation2027Receipt; onNewDonation: () => void }) {
-  const [payment, setPayment] = useState<Donation2027Status>(receipt)
-  const [busy, setBusy] = useState(false)
-  const [error, setError] = useState("")
   const [copyMessage, setCopyMessage] = useState("")
   const [imageFailed, setImageFailed] = useState(false)
   const headingRef = useRef<HTMLHeadingElement>(null)
-  const confirmed = payment.status === "CONFIRMED"
-  const lookupCode = `${receipt.id}.${receipt.statusToken}`
-  const transferContent = payment.transferContent ?? receipt.transferContent ?? payment.transferCode
+  const confirmed = receipt.status === "CONFIRMED"
+  const transferContent = receipt.transferContent ?? receipt.transferCode
 
   useEffect(() => {
     headingRef.current?.focus()
   }, [])
-
-  async function refreshStatus() {
-    setBusy(true)
-    setError("")
-    try {
-      setPayment(await getDonation2027Status(receipt))
-    } catch (error) {
-      setError(errorMessage(error, "status"))
-    } finally {
-      setBusy(false)
-    }
-  }
 
   async function copy(value: string, label: string) {
     try {
@@ -292,11 +270,11 @@ function ReceiptView({ receipt, onNewDonation }: { receipt: Donation2027Receipt;
   return (
     <div className="xtn27-donation-receipt">
       <h3 ref={headingRef} tabIndex={-1}>{confirmed ? "Cảm ơn bạn đã góp nắng!" : "Chuyển khoản qua VietQR"}</h3>
-      <PaymentStatus payment={payment} />
+      <PaymentStatus payment={receipt} />
       {!confirmed && (
         <div className="xtn27-donation-payment">
           {!imageFailed && <Image width={235} height={235} src={receipt.qrUrl} alt="Mã VietQR ủng hộ Dệt Nắng Miền Quế" unoptimized referrerPolicy="no-referrer" onError={() => setImageFailed(true)} />}
-          {imageFailed && <p className="xtn27-donation-note" role="alert">Ảnh VietQR chưa tải được. Bạn có thể dùng thông tin chuyển khoản bên cạnh.</p>}
+          {imageFailed && <p className="xtn27-donation-note" role="alert">Ảnh VietQR chưa tải được. Bạn có thể thử tải ảnh hoặc dùng thông tin chuyển khoản bên cạnh.</p>}
           <dl>
             <div><dt>Ngân hàng</dt><dd>{receipt.recipient.bankName}</dd></div>
             <div><dt>Tài khoản</dt><dd>{receipt.recipient.accountNumber}</dd></div>
@@ -305,80 +283,21 @@ function ReceiptView({ receipt, onNewDonation }: { receipt: Donation2027Receipt;
         </div>
       )}
       <dl className="xtn27-donation-transfer">
-        <div><dt>Số tiền</dt><dd>{formatMoney(payment.amount)}</dd></div>
+        <div><dt>Số tiền</dt><dd>{formatMoney(receipt.amount)}</dd></div>
         <div><dt>Nội dung chuyển khoản</dt><dd>{transferContent}</dd></div>
       </dl>
       {!confirmed && <p className="xtn27-donation-note">Khi chuyển khoản, vui lòng kiểm tra tên người nhận và giữ nguyên số tiền, nội dung chuyển khoản để chúng em đối soát.</p>}
       <div className="xtn27-donation-actions">
         {!confirmed && (
           <>
+            <ReceiptQrDownload url={receipt.qrUrl} />
             <Button type="button" variant="outline" onClick={() => copy(transferContent, "nội dung chuyển khoản")}><Clipboard aria-hidden="true" />Sao chép nội dung</Button>
-            <Button type="button" variant="outline" disabled={busy} onClick={refreshStatus}><RefreshCw aria-hidden="true" />{busy ? "Đang kiểm tra…" : "Kiểm tra trạng thái"}</Button>
           </>
         )}
         {confirmed && <Button type="button" variant="outline" onClick={onNewDonation}>Tạo khoản ủng hộ mới</Button>}
       </div>
-      {error && <p className="xtn27-donation-error" role="alert">{error}</p>}
-      <details className="xtn27-donation-lookup">
-        <summary>Lưu mã tra cứu riêng</summary>
-        <p className="xtn27-donation-note">Lưu mã này trước khi rời trang. Sau khi chuyển khoản, bạn có thể dùng mã tại mục Tra cứu khoản ủng hộ đã tạo. Hãy giữ mã cho riêng bạn.</p>
-        <Label htmlFor="xtn27-receipt-code">Mã tra cứu riêng</Label>
-        <Input id="xtn27-receipt-code" value={lookupCode} readOnly onFocus={event => event.target.select()} />
-        <Button type="button" variant="outline" onClick={() => copy(lookupCode, "mã tra cứu")}><Clipboard aria-hidden="true" />Sao chép mã tra cứu</Button>
-      </details>
       <span role="status" className="xtn27-donation-note">{copyMessage}</span>
     </div>
-  )
-}
-
-function DonationLookup() {
-  const [code, setCode] = useState("")
-  const [reference, setReference] = useState<Donation2027Reference | null>(null)
-  const [payment, setPayment] = useState<Donation2027Status | null>(null)
-  const [busy, setBusy] = useState(false)
-  const [error, setError] = useState("")
-
-  async function lookup(event: FormEvent<HTMLFormElement>) {
-    event.preventDefault()
-    if (busy) return
-    setError("")
-    const nextReference = parseDonation2027Reference(code)
-    if (!nextReference) {
-      setPayment(null)
-      setError("Nhập đầy đủ mã tra cứu riêng bạn đã lưu.")
-      return
-    }
-    if (reference?.id !== nextReference.id || reference.statusToken !== nextReference.statusToken) setPayment(null)
-    setReference(nextReference)
-    setBusy(true)
-    try {
-      setPayment(await getDonation2027Status(nextReference))
-    } catch (error) {
-      setError(errorMessage(error, "status"))
-    } finally {
-      setBusy(false)
-    }
-  }
-
-  return (
-    <details className="xtn27-donation-lookup">
-      <summary>Tra cứu khoản ủng hộ đã tạo</summary>
-      <form aria-label="Tra cứu ủng hộ 2027" onSubmit={lookup} className="xtn27-donation-field">
-        <Label htmlFor="xtn27-status-code">Nhập mã tra cứu riêng</Label>
-        <Input id="xtn27-status-code" value={code} onChange={event => setCode(event.target.value)} maxLength={100} autoComplete="off" spellCheck={false} disabled={busy} />
-        <Button type="submit" variant="outline" disabled={busy}>{busy ? "Đang tra cứu…" : "Tra cứu trạng thái"}</Button>
-      </form>
-      {error && <p className="xtn27-donation-error" role="alert">{error}</p>}
-      {payment && (
-        <div>
-          <PaymentStatus payment={payment} />
-          <dl className="xtn27-donation-transfer">
-            <div><dt>Số tiền</dt><dd>{formatMoney(payment.amount)}</dd></div>
-            <div><dt>Nội dung chuyển khoản</dt><dd>{payment.transferContent ?? payment.transferCode}</dd></div>
-          </dl>
-        </div>
-      )}
-    </details>
   )
 }
 
@@ -417,7 +336,9 @@ function DirectDonation({ onOpenStudent }: { onOpenStudent: () => void }) {
       </div>
       <div className="xtn27-donation-payment xtn27-direct-payment">
         <div className="xtn27-direct-qr">
-          <Image src={directTransfer.qr} alt="Mã VietQR ủng hộ trực tiếp" width={525} height={525} unoptimized />
+          <div className="xtn27-direct-qr-frame">
+            <Image src={directTransfer.qr} alt="Mã VietQR ủng hộ trực tiếp" width={1179} height={2263} unoptimized />
+          </div>
           <a className="xtn27-text-link" href={directTransfer.qr} download>
             Tải mã QR <Download size={16} aria-hidden="true" />
           </a>
@@ -430,14 +351,6 @@ function DirectDonation({ onOpenStudent }: { onOpenStudent: () => void }) {
               <dt>Số tài khoản</dt>
               <dd>{directTransfer.account}
                 <button type="button" aria-label="Sao chép số tài khoản" onClick={() => copyTransfer(directTransfer.account, "số tài khoản")}>
-                  <Copy size={18} aria-hidden="true" />
-                </button>
-              </dd>
-            </div>
-            <div>
-              <dt>Nội dung chuyển khoản</dt>
-              <dd>{directTransfer.memo}
-                <button type="button" aria-label="Sao chép nội dung ủng hộ trực tiếp" onClick={() => copyTransfer(directTransfer.memo, "nội dung chuyển khoản")}>
                   <Copy size={18} aria-hidden="true" />
                 </button>
               </dd>
@@ -521,7 +434,7 @@ export default function Donation2027({ letter }: { letter: ReactNode }) {
                     <ol className="xtn27-student-steps">
                       <li>Chọn <strong>Sinh viên</strong>, điền họ tên, mã số sinh viên, lớp và số tiền ủng hộ rồi chọn <strong>Tạo mã VietQR</strong>.</li>
                       <li>Dùng ứng dụng ngân hàng quét mã vừa tạo. Kiểm tra tên người nhận và giữ nguyên số tiền, nội dung chuyển khoản.</li>
-                      <li>Lưu mã tra cứu riêng. Dùng mã này tại mục <strong>Tra cứu khoản ủng hộ đã tạo</strong> để kiểm tra trạng thái.</li>
+                      <li>Tìm theo <strong>MSSV hoặc họ và tên</strong> trong sao kê để xem khoản ủng hộ đã được xác nhận.</li>
                     </ol>
                     <p>
                       Chúng em đối soát giao dịch vào <strong>19:00 hằng ngày</strong>. Khi thông tin chuyển khoản khớp,
@@ -551,7 +464,11 @@ export default function Donation2027({ letter }: { letter: ReactNode }) {
               <p className="xtn27-donation-note">Ban tổ chức sẽ mở VietQR sau khi xác minh thông tin nhận ủng hộ.</p>
             </div>
           ))}
-          <DonationLookup />
+          <div className="xtn27-donation-lookup">
+            <a className="xtn27-text-link" href="#tra-cuu-ung-ho">
+              Tra cứu khoản ủng hộ <ArrowRight size={16} aria-hidden="true" />
+            </a>
+          </div>
         </div>
       </div>
     </section>

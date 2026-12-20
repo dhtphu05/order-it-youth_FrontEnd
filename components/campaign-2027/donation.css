@@ -182,10 +182,26 @@
   gap: .7rem;
 }
 
-.xtn27-direct-qr img {
-  width: min(100%, 15rem);
-  border-color: var(--xtn27-donation-rule);
+.xtn27-direct-qr-frame {
+  position: relative;
+  width: min(100%, 18rem);
+  aspect-ratio: 1065 / 1260;
+  overflow: hidden;
+  border: 1px solid var(--xtn27-donation-rule);
   border-radius: .75rem;
+  background: #fff;
+}
+
+/* Match the reference crop around the recipient and bank card in the original image. */
+.xtn27-direct-qr .xtn27-direct-qr-frame img {
+  position: absolute;
+  top: calc(-245 / 1260 * 100%);
+  left: calc(-62 / 1065 * 100%);
+  width: calc(1179 / 1065 * 100%);
+  max-width: none;
+  height: auto;
+  border: 0;
+  border-radius: 0;
 }
 
 .xtn27-direct-qr a {
@@ -523,10 +539,6 @@
 
 .xtn27-donation-lookup > :not(summary) {
   margin-block: .6rem;
-}
-
-.xtn27-donation-lookup .xtn27-donation-transfer {
-  margin-top: .6rem;
 }
 
 .xtn27-donation-credits {

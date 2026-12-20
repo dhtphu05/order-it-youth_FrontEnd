@@ -1,4 +1,5 @@
-import { expect, test, type Route } from "@playwright/test"
+import { readFile } from "node:fs/promises"
+import { expect, test, type Download, type Route } from "@playwright/test"
 import { campaign2027Demo, campaign2027DonationsVisible } from "../../components/campaign-2027/demo-config"
 
 test.skip(
@@ -17,6 +18,16 @@ const receipt = {
   status: "PENDING",
   qrUrl: "https://img.vietqr.io/image/synthetic-test.png",
   recipient: { bankName: "Ngân hàng giả lập", accountName: "BTC GIẢ LẬP", accountNumber: "00123456789" },
+}
+
+async function readQrDownload(download: Download) {
+  expect(download.suggestedFilename()).toBe("vietqr-ung-ho-2027.png")
+  expect(await download.failure()).toBeNull()
+  const file = await download.path()
+  if (!file) throw new Error("The downloaded QR file is missing")
+  const png = await readFile(file)
+  expect(png.subarray(0, 8)).toEqual(Buffer.from(fixtureQrPng, "base64").subarray(0, 8))
+  return png
 }
 
 async function mockedApi(route: Route) {
@@ -42,6 +53,7 @@ test.beforeEach(async ({ page }) => {
   await page.route("https://img.vietqr.io/**", async route => {
     await route.fulfill({
       contentType: "image/png",
+      headers: { "Access-Control-Allow-Origin": "*" },
       body: Buffer.from(fixtureQrPng, "base64"),
     })
   })
@@ -71,14 +83,16 @@ test("the appeal opens with a public transfer QR and keeps student registration 
   await expect(page).toHaveURL(/#chuyen-khoan-2027$/)
   const qr = section.getByRole("img", { name: "Mã VietQR ủng hộ trực tiếp", exact: true })
   await expect(qr).toBeInViewport()
-  await expect.poll(() => qr.evaluate((image: HTMLImageElement) => image.naturalWidth)).toBe(525)
+  await expect.poll(() => qr.evaluate((image: HTMLImageElement) => [image.naturalWidth, image.naturalHeight])).toEqual([1179, 2263])
   await expect(page.getByRole("link", { name: "Ủng hộ chiến dịch", exact: true })).toBeHidden()
   const qrSource = new URL(await qr.getAttribute("src") || "", page.url())
   expect(qrSource.searchParams.get("url") ?? qrSource.pathname).toBe("/media/campaign-2027/donation/vietqr-ung-ho.png")
-  await expect(section.getByText(/Techcombank/i)).toBeVisible()
-  await expect(section.getByText("UngHoXTN2027", { exact: true })).toBeVisible()
-  await section.getByRole("button", { name: "Sao chép nội dung ủng hộ trực tiếp", exact: true }).click()
-  await expect(page.locator("html")).toHaveAttribute("data-copied-text", "UngHoXTN2027")
+  await expect(section.getByRole("link", { name: "Tải mã QR" })).toHaveAttribute("href", qrSource.pathname)
+  const direct = section.getByRole("region", { name: "Ủng hộ qua VietQR", exact: true })
+  await expect(direct.getByText(/Techcombank/i)).toBeVisible()
+  await expect(direct.getByText("Nội dung chuyển khoản", { exact: true })).toHaveCount(0)
+  await direct.getByRole("button", { name: "Sao chép số tài khoản", exact: true }).click()
+  await expect(page.locator("html")).toHaveAttribute("data-copied-text", "19076692289010")
   await expect(section.getByRole("form", { name: "Tạo khoản ủng hộ 2027" })).toBeHidden()
   await expect(section.getByLabel("Số tiền ủng hộ")).toBeHidden()
   await expect(section.getByRole("button", { name: "Tạo mã VietQR", exact: true })).toBeHidden()
@@ -95,7 +109,7 @@ test("the appeal opens with a public transfer QR and keeps student registration 
   const steps = studentSummary.locator("..").getByRole("list").getByRole("listitem")
   await expect(steps).toHaveCount(3)
   await expect(steps.nth(1)).toContainText("quét mã vừa tạo")
-  await expect(steps.nth(2)).toContainText("Lưu mã tra cứu riêng")
+  await expect(steps.nth(2)).toContainText("MSSV hoặc họ và tên")
   await expect(section.getByText("19:00 hằng ngày", { exact: true })).toBeVisible()
   await expect(section.getByRole("radio", { name: "Sinh viên", exact: true })).toBeChecked()
   await expect(section.getByLabel("Mã số sinh viên")).toBeVisible()
@@ -122,8 +136,9 @@ test("the appeal opens with a public transfer QR and keeps student registration 
   await expect(page.getByRole("region", { name: "Sao kê ủng hộ" }).getByRole("heading", { level: 2 })).toBeInViewport()
 })
 
-test("student donation retries with the same key and a private code can check confirmation", async ({ page }) => {
+test("student donation retries with the same key and links to the public statement search", async ({ page }) => {
   const attempts: string[] = []
+  const statusLookups: string[] = []
   await page.addInitScript(() => {
     Object.defineProperty(navigator, "clipboard", {
       configurable: true,
@@ -147,14 +162,9 @@ test("student donation retries with the same key and a private code can check co
       await route.fulfill({ status: 201, json: { ...receipt, transferContent: studentTransferContent, qrUrl: `data:image/png;base64,${fixtureQrPng}` } })
     }
   })
-  await page.route(`**${endpoint}/${receipt.id}`, async route => {
-    const request = route.request()
-    expect(request.method()).toBe("GET")
-    expect((await request.allHeaders()).authorization).toBe(`Bearer ${receipt.statusToken}`)
-    expect(new URL(request.url()).search).toBe("")
-    await route.fulfill({
-      json: { amount: receipt.amount, transferCode: receipt.transferCode, transferContent: studentTransferContent, status: "CONFIRMED" },
-    })
+  await page.route(`**${endpoint}/${receipt.id}`, route => {
+    statusLookups.push(route.request().url())
+    return route.fallback()
   })
   await page.goto("/#ung-ho")
   const section = page.locator("#ung-ho")
@@ -176,25 +186,58 @@ test("student donation retries with the same key and a private code can check co
   expect(attempts).toHaveLength(2)
   expect(attempts[0]).toMatch(/^[\da-f-]{36}$/i)
   expect(attempts[1]).toBe(attempts[0])
+  await expect(section.getByRole("button", { name: "Kiểm tra trạng thái", exact: true })).toHaveCount(0)
+  const download = page.waitForEvent("download")
+  await section.getByRole("button", { name: "Tải ảnh QR", exact: true }).click()
+  expect(await readQrDownload(await download)).toEqual(Buffer.from(fixtureQrPng, "base64"))
+  expect(statusLookups).toEqual([])
 
-  await section.getByText("Lưu mã tra cứu riêng", { exact: true }).click()
-  const code = await section.getByLabel("Mã tra cứu riêng", { exact: true }).inputValue()
-  expect(code).toBe(`${receipt.id}.${receipt.statusToken}`)
-  await section.getByRole("button", { name: "Kiểm tra trạng thái" }).click()
-  await expect(section.getByText("Đã xác nhận", { exact: true })).toBeVisible()
-  await expect(section.getByText(studentTransferContent, { exact: true })).toBeVisible()
-  await expect(section.getByRole("img", { name: "Mã VietQR ủng hộ Dệt Nắng Miền Quế", exact: true })).toHaveCount(0)
+  await expect(section.getByText("Lưu mã tra cứu riêng", { exact: true })).toHaveCount(0)
   expect(page.url()).not.toContain(receipt.statusToken)
 
-  await page.reload()
-  await expect(section.getByRole("form", { name: "Tạo khoản ủng hộ 2027" })).toBeHidden()
-  await section.locator("summary").filter({ hasText: /^Tra cứu khoản ủng hộ đã tạo$/ }).click()
-  await section.getByLabel("Nhập mã tra cứu riêng").fill(code)
-  await section.getByRole("button", { name: "Tra cứu trạng thái" }).click()
-  await expect(section.getByText("Đã xác nhận", { exact: true })).toBeVisible()
-  await expect(section.getByText(studentTransferContent, { exact: true })).toBeVisible()
-  expect(page.url()).not.toContain(receipt.statusToken)
+  await section.getByRole("link", { name: "Tra cứu khoản ủng hộ" }).click()
+  await expect(page).toHaveURL(/#tra-cuu-ung-ho$/)
+  const ledger = page.getByRole("region", { name: "Sao kê ủng hộ" })
+  await expect(ledger.getByRole("searchbox", { name: "MSSV hoặc họ và tên" })).toBeInViewport()
+  await expect(page.getByLabel("Nhập mã tra cứu riêng")).toHaveCount(0)
+  await expect(page.getByText("Tra cứu bằng mã riêng", { exact: true })).toHaveCount(0)
+  expect(statusLookups).toEqual([])
 })
+
+for (const format of ["PNG", "SVG"] as const) {
+  test(`a personal QR from the provider downloads as PNG when served as ${format}`, async ({ page }) => {
+    await page.route(`**${endpoint}`, async route => {
+      expect(route.request().method()).toBe("POST")
+      expect(route.request().postDataJSON()).toEqual({ donorType: "guest", amount: 50_000 })
+      await route.fulfill({ status: 201, json: receipt })
+    })
+    if (format === "SVG") {
+      const svgUrl = receipt.qrUrl.replace(/\.png$/, ".svg")
+      await page.route(receipt.qrUrl, route => route.request().resourceType() === "fetch"
+        ? route.abort()
+        : route.fallback())
+      await page.route(svgUrl, route => route.fulfill({
+        contentType: "image/svg+xml",
+        headers: { "Access-Control-Allow-Origin": "*" },
+        body: '<svg xmlns="http://www.w3.org/2000/svg" width="32" height="32"><rect width="32" height="32" fill="#fff"/></svg>',
+      }))
+    }
+
+    await page.goto("/#ung-ho")
+    const section = page.locator("#ung-ho")
+    await section.getByText("Tình nguyện viên online", { exact: true }).click()
+    await section.getByRole("radio", { name: "Khách ủng hộ" }).check()
+    await section.getByLabel("Số tiền ủng hộ").fill("50000")
+    await section.getByRole("button", { name: "Tạo mã VietQR" }).click()
+    await expect(section.getByRole("img", { name: "Mã VietQR ủng hộ Dệt Nắng Miền Quế", exact: true })).toBeVisible()
+    await expect(section.getByRole("button", { name: "Kiểm tra trạng thái", exact: true })).toHaveCount(0)
+    const download = page.waitForEvent("download")
+    await section.getByRole("button", { name: "Tải ảnh QR", exact: true }).click()
+    const png = await readQrDownload(await download)
+    if (format === "PNG") expect(png).toEqual(Buffer.from(fixtureQrPng, "base64"))
+    else expect([png.readUInt32BE(16), png.readUInt32BE(20)]).toEqual([32, 32])
+  })
+}
 
 test("uses a fresh key only after the previous receipt was removed", async ({ page }) => {
   const attempts: string[] = []
@@ -304,6 +347,7 @@ test("guest donation excludes student data and a QR load error leaves transfer d
   await section.getByLabel("Số tiền ủng hộ").fill("50000")
   await section.getByRole("button", { name: "Tạo mã VietQR" }).click()
   await expect(section.getByRole("alert")).toContainText("Ảnh VietQR chưa tải được")
+  await expect(section.getByRole("button", { name: "Tải ảnh QR", exact: true })).toBeEnabled()
   await expect(section.getByText(receipt.transferCode, { exact: true })).toBeVisible()
   await expect(section.getByText(receipt.recipient.accountNumber, { exact: true })).toBeVisible()
 })

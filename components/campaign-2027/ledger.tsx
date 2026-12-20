@@ -1,11 +1,20 @@
 "use client"
 
-import { ArrowLeft, ArrowRight, ArrowUpRight } from "lucide-react"
+import { ArrowLeft, ArrowRight, ArrowUpRight, Clock3, Search } from "lucide-react"
 import Image from "next/image"
-import { useEffect, useRef, useState } from "react"
+import { type FormEvent, useEffect, useRef, useState } from "react"
 
 import { campaign2027Artwork } from "@/components/campaign-2027/content"
-import { getDonation2027Ledger, type Donation2027Ledger } from "@/lib/api/campaign-2027-donations"
+import { Button } from "@/components/ui/button"
+import { Input } from "@/components/ui/input"
+import { Label } from "@/components/ui/label"
+import {
+  CAMPAIGN_2027_LEDGER_PAGE_SIZE,
+  Donation2027ApiError,
+  getDonation2027Ledger,
+  searchDonation2027Ledger,
+  type Donation2027Ledger,
+} from "@/lib/api/campaign-2027-donations"
 
 import "./ledger.css"
 
@@ -20,57 +29,84 @@ const dateFormat = new Intl.DateTimeFormat("vi-VN", {
   year: "numeric",
   timeZone: "UTC",
 })
+const confirmationFormat = new Intl.DateTimeFormat("vi-VN", {
+  day: "2-digit",
+  month: "2-digit",
+  year: "numeric",
+  hour: "2-digit",
+  minute: "2-digit",
+  hourCycle: "h23",
+  timeZone: "Asia/Ho_Chi_Minh",
+})
 const countFormat = new Intl.NumberFormat("vi-VN")
 const lastPageLimit = 10_000
 
-const demoRows: Donation2027Ledger["data"] = [
-  { confirmedDate: "2027-01-16", amount: 200_000 },
-  { confirmedDate: "2027-01-16", amount: 100_000 },
-  { confirmedDate: "2027-01-15", amount: 350_000 },
-  { confirmedDate: "2027-01-15", amount: 50_000 },
-  { confirmedDate: "2027-01-14", amount: 500_000 },
-  { confirmedDate: "2027-01-14", amount: 150_000 },
-  { confirmedDate: "2027-01-13", amount: 75_000 },
-  { confirmedDate: "2027-01-13", amount: 200_000 },
-  { confirmedDate: "2027-01-12", amount: 100_000 },
-  { confirmedDate: "2027-01-12", amount: 300_000 },
-  { confirmedDate: "2027-01-11", amount: 50_000 },
-  { confirmedDate: "2027-01-11", amount: 250_000 },
-]
-const demoPageSize = 6
+const demoEntries = [
+  ["2027-01-16", 200_000],
+  ["2027-01-16", 100_000],
+  ["2027-01-15", 350_000],
+  ["2027-01-15", 50_000],
+  ["2027-01-14", 500_000],
+  ["2027-01-14", 150_000],
+  ["2027-01-13", 75_000],
+  ["2027-01-13", 200_000],
+  ["2027-01-12", 100_000],
+  ["2027-01-12", 300_000],
+  ["2027-01-11", 50_000],
+  ["2027-01-11", 250_000],
+] as const
+const demoRows: Donation2027Ledger["data"] = demoEntries.map(([transferDate, amount]) => ({
+  transferDate,
+  amount,
+  confirmedDate: transferDate,
+  confirmedAt: `${transferDate}T12:00:00.000Z`,
+}))
 const demoTotalAmount = demoRows.reduce((total, { amount }) => total + amount, 0)
 
 function demoLedgerPage(page: number): Donation2027Ledger {
+  const limit = CAMPAIGN_2027_LEDGER_PAGE_SIZE
   return {
-    data: demoRows.slice((page - 1) * demoPageSize, page * demoPageSize),
+    data: demoRows.slice((page - 1) * limit, page * limit),
     meta: {
       page,
-      limit: demoPageSize,
+      limit,
       total: demoRows.length,
-      pages: Math.ceil(demoRows.length / demoPageSize),
+      pages: Math.ceil(demoRows.length / limit),
       totalAmount: demoTotalAmount,
     },
   }
 }
 
 function LedgerTable({ ledger, demo }: { ledger: Donation2027Ledger; demo: boolean }) {
+  const offset = (ledger.meta.page - 1) * ledger.meta.limit
   return (
     <table className="xtn27-ledger-table">
       <caption className="sr-only">{demo ? "Danh sách khoản ủng hộ mẫu" : "Các khoản ủng hộ đã xác nhận năm 2027"}</caption>
       <thead>
         <tr>
-          <th scope="col">{demo ? "Ngày minh họa" : "Ngày xác nhận"}</th>
+          <th scope="col">STT</th>
+          <th scope="col">Ngày chuyển</th>
           <th scope="col">Người ủng hộ</th>
           <th scope="col">Số tiền</th>
         </tr>
       </thead>
       <tbody key={ledger.meta.page}>
-        {ledger.data.map(({ confirmedDate, amount }, index) => (
+        {ledger.data.map(({ transferDate, confirmedAt, confirmedDate, donorDisplayName, amount }, index) => (
           <tr key={`${confirmedDate}-${index}`}>
+            <td>{offset + index + 1}</td>
             <td>
-              <time dateTime={confirmedDate}>{dateFormat.format(new Date(confirmedDate))}</time>
+              {transferDate ? (
+                <time className="xtn27-ledger-transfer-date" dateTime={transferDate}>{dateFormat.format(new Date(transferDate))}</time>
+              ) : <span className="xtn27-ledger-unrecorded">Chưa ghi ngày</span>}
+              <small className="xtn27-ledger-confirmation">
+                {confirmedAt ? (
+                  <>Xác nhận lúc <time dateTime={confirmedAt}>{confirmationFormat.format(new Date(confirmedAt))}</time></>
+                ) : (
+                  <>Xác nhận <time dateTime={confirmedDate}>{dateFormat.format(new Date(confirmedDate))}</time></>
+                )}
+              </small>
             </td>
-            <td>Ẩn danh</td>
+            <td>{donorDisplayName ?? "Ẩn danh"}</td>
             <td>{amountFormat.format(amount)}</td>
           </tr>
         ))}
@@ -82,10 +118,13 @@ function LedgerTable({ ledger, demo }: { ledger: Donation2027Ledger; demo: boole
 export default function CampaignDonationLedger({ demo = false }: { demo?: boolean }) {
   const { landscape } = campaign2027Artwork
   const section = useRef<HTMLElement>(null)
+  const searchField = useRef<HTMLInputElement>(null)
   const [shouldLoad, setShouldLoad] = useState(false)
-  const [query, setQuery] = useState({ page: 1, attempt: 0 })
+  const [searchInput, setSearchInput] = useState("")
+  const [query, setQuery] = useState({ page: 1, search: "", attempt: 0 })
   const [liveLedger, setLedger] = useState<Donation2027Ledger | null>(null)
   const [livePhase, setPhase] = useState<"loading" | "ready" | "error">("loading")
+  const [requestError, setRequestError] = useState("")
   const ledger = demo ? demoLedgerPage(query.page) : liveLedger
   const phase = demo ? "ready" : livePhase
 
@@ -103,20 +142,43 @@ export default function CampaignDonationLedger({ demo = false }: { demo?: boolea
   useEffect(() => {
     if (demo || !shouldLoad) return
     const controller = new AbortController()
-    getDonation2027Ledger(query.page, controller.signal).then(result => {
+    const request = query.search
+      ? searchDonation2027Ledger(query.search, query.page, controller.signal)
+      : getDonation2027Ledger(query.page, controller.signal)
+    request.then(result => {
       if (controller.signal.aborted) return
       setLedger(result)
       setPhase("ready")
-    }).catch(() => {
-      if (!controller.signal.aborted) setPhase("error")
+    }).catch(error => {
+      if (controller.signal.aborted) return
+      const status = error instanceof Donation2027ApiError ? error.status : null
+      let message = query.search ? "Chưa thể tra cứu sao kê." : "Chưa thể tải sao kê."
+      if (status === 400 && query.search) message = "Vui lòng nhập đầy đủ MSSV hoặc họ và tên đã dùng khi tạo mã VietQR."
+      if (status === 429) message = "Bạn đã tra cứu nhiều lần. Hãy đợi một phút rồi thử lại."
+      setRequestError(message)
+      setPhase("error")
     })
     return () => controller.abort()
   }, [demo, query, shouldLoad])
 
-  function loadPage(page: number) {
-    if (phase === "loading") return
+  function loadPage(page: number, search = query.search) {
+    if (search !== query.search) setLedger(null)
     if (!demo) setPhase("loading")
-    setQuery(current => ({ page, attempt: current.attempt + 1 }))
+    setQuery(current => ({ page, search, attempt: current.attempt + 1 }))
+  }
+
+  function submitSearch(event: FormEvent<HTMLFormElement>) {
+    event.preventDefault()
+    const search = searchInput.trim()
+    if (!search && !query.search) return
+    setShouldLoad(true)
+    loadPage(1, search)
+  }
+
+  function clearSearch() {
+    setSearchInput("")
+    loadPage(1, "")
+    searchField.current?.focus()
   }
 
   const currentPage = ledger?.meta.page ?? 1
@@ -144,7 +206,11 @@ export default function CampaignDonationLedger({ demo = false }: { demo?: boolea
             <h2 className="xtn27-section-title" id="xtn27-ledger-title">{demo ? "Sao kê mẫu" : "Sao kê ủng hộ"}</h2>
             <p>{demo
               ? "Ngày và số tiền dưới đây là dữ liệu minh họa. Tên người ủng hộ hiển thị ẩn danh."
-              : "Sao kê hiển thị các khoản có mã VietQR riêng đã được ban tổ chức xác nhận. Tên người ủng hộ được giữ riêng tư."}</p>
+              : "Sao kê hiển thị các khoản có mã VietQR riêng đã được ban tổ chức xác nhận. Họ và tên đệm của người ủng hộ được che bằng dấu sao."}</p>
+            <p className="xtn27-ledger-note">
+              <Clock3 aria-hidden="true" size={16} />
+              <span>Chúng mình bắt đầu đối soát và xác nhận giao dịch lúc <strong>19:00 hằng ngày</strong>.</span>
+            </p>
             <a className="xtn27-text-link xtn27-ledger-link" href="#ung-ho">
               Ủng hộ 2027 <ArrowUpRight aria-hidden="true" size={16} />
             </a>
@@ -152,14 +218,40 @@ export default function CampaignDonationLedger({ demo = false }: { demo?: boolea
         </div>
 
         <div className="xtn27-ledger-panel" data-xtn27-reveal="fade">
+          {!demo && (
+            <form id="tra-cuu-ung-ho" role="search" aria-label="Tra cứu sao kê ủng hộ" tabIndex={-1} className="xtn27-ledger-search" onSubmit={submitSearch}>
+              <Label htmlFor="xtn27-ledger-search-input">MSSV hoặc họ và tên</Label>
+              <div className="xtn27-ledger-search-controls">
+                <Input
+                  id="xtn27-ledger-search-input"
+                  ref={searchField}
+                  type="search"
+                  value={searchInput}
+                  onChange={event => setSearchInput(event.target.value)}
+                  maxLength={120}
+                  autoComplete="off"
+                  spellCheck={false}
+                  enterKeyHint="search"
+                  aria-describedby="xtn27-ledger-search-help"
+                />
+                <Button type="submit" disabled={!searchInput.trim() && !query.search}>
+                  <Search aria-hidden="true" /> Tìm kiếm
+                </Button>
+              </div>
+              <div className="xtn27-ledger-search-help">
+                <p id="xtn27-ledger-search-help">Nhập đầy đủ MSSV hoặc họ tên đã dùng khi tạo mã VietQR.</p>
+                {query.search && <button type="button" onClick={clearSearch}>Xóa tìm kiếm</button>}
+              </div>
+            </form>
+          )}
           {ledger && (
             <dl className="xtn27-ledger-totals">
               <div>
-                <dt>{demo ? "Tổng tiền mẫu" : "Tổng đã xác nhận"}</dt>
+                <dt>{demo ? "Tổng tiền mẫu" : query.search ? "Tổng tiền theo kết quả" : "Tổng đã xác nhận"}</dt>
                 <dd>{amountFormat.format(ledger.meta.totalAmount)}</dd>
               </div>
               <div>
-                <dt>{demo ? "Số khoản mẫu" : "Số lượt ủng hộ"}</dt>
+                <dt>{demo ? "Số khoản mẫu" : query.search ? "Số kết quả" : "Số lượt ủng hộ"}</dt>
                 <dd>{countFormat.format(ledger.meta.total)}</dd>
               </div>
             </dl>
@@ -168,9 +260,10 @@ export default function CampaignDonationLedger({ demo = false }: { demo?: boolea
           <div aria-busy={phase === "loading"}>
             {ledger && (ledger.data.length > 0
               ? <LedgerTable ledger={ledger} demo={demo} />
-              : <p className="xtn27-ledger-message">{ledger.meta.total === 0
-                ? "Chưa có khoản ủng hộ qua mã VietQR riêng được xác nhận."
-                : "Trang này chưa có khoản ủng hộ."}</p>)}
+              : <p className="xtn27-ledger-message">{ledger.meta.total > 0
+                ? "Trang này chưa có khoản ủng hộ."
+                : query.search ? "Không tìm thấy khoản ủng hộ đã xác nhận phù hợp."
+                  : "Chưa có khoản ủng hộ qua mã VietQR riêng được xác nhận."}</p>)}
           </div>
 
           {lastPage > 1 && (
@@ -199,9 +292,12 @@ export default function CampaignDonationLedger({ demo = false }: { demo?: boolea
           {phase === "ready" && lastPage > 1 && (
             <p className="sr-only" role="status">Đã tải trang {currentPage} trên {lastPage}.</p>
           )}
+          {phase === "ready" && query.search && ledger && (
+            <p className="sr-only" role="status">Tìm thấy {countFormat.format(ledger.meta.total)} khoản ủng hộ đã xác nhận.</p>
+          )}
           {phase === "error" && (
             <div className="xtn27-ledger-error">
-              <p role="alert">Chưa thể tải sao kê.</p>
+              <p role="alert">{requestError}</p>
               <button type="button" onClick={() => loadPage(query.page)}>Thử tải lại</button>
             </div>
           )}
